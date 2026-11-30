@@ -14,7 +14,7 @@
     <string name="browser_non_get_navigation_blocked">The browser blocked a form submission to another site or over HTTP</string>
     <string name="browser_insecure_connection">The connection is not secure; the page was blocked</string>
     <string name="browser_too_many_tabs">Too many tabs</string>
-    <string name="browser_download_offered">Video added to the page videos list</string>
+    <string name="browser_download_confirm">Download “%1$s” from %2$s to the app gallery?</string>
     <string name="browser_download_unsupported">Downloading this kind of file is not supported</string>
     <string name="browser_page_crashed">The page crashed, reload it</string>
     <string name="browser_tabs">Tabs</string>

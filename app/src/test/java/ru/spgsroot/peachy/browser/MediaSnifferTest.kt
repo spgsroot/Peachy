@@ -16,6 +16,16 @@ class MediaSnifferTest {
     }
 
     @Test
+    fun downloadOffersRecognizeVideoAttachmentsWithoutMistakingStreamsForFiles() {
+        val endpoint = "https://c.com/download?id=123"
+        assertEquals(MediaKind.FILE, MediaSniffer.classifyDownload(endpoint, "Video/MP4; charset=binary", null))
+        assertEquals(MediaKind.FILE, MediaSniffer.classifyDownload(endpoint, "application/octet-stream", "clip.webm"))
+        assertEquals(MediaKind.STREAM, MediaSniffer.classifyDownload(endpoint, "application/vnd.apple.mpegurl", "clip.mp4"))
+        assertEquals(MediaKind.STREAM, MediaSniffer.classifyDownload("https://c.com/live.mpd", "video/mp4", null))
+        assertNull(MediaSniffer.classifyDownload(endpoint, "application/octet-stream", "report.pdf"))
+    }
+
+    @Test
     fun collectedResultIsParsedAndFilteredToWebUrls() {
         val raw = "\"[\\\"https://c.com/a.mp4\\\",\\\"blob:https://c.com/x\\\",\\\"https://c.com/a.mp4\\\",\\\"https://c.com/live.m3u8\\\",\\\"javascript:1\\\"]\""
         val found = MediaSniffer.parseCollected(raw)

@@ -8,7 +8,10 @@ import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import ru.spgsroot.peachy.R
 import ru.spgsroot.peachy.data.downloader.ExternalDownloader
@@ -30,6 +33,7 @@ class VideoImporter @Inject constructor(
     private val pendingDuplicates: PendingDuplicates
 ) {
     private val stagingDir = File(context.cacheDir, "duplicates")
+    private val backgroundImports = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
         // Pending duplicates live in memory only, so whatever is staged now was left by an earlier run.
@@ -45,6 +49,10 @@ class VideoImporter @Inject constructor(
         headers: Map<String, String> = emptyMap(),
         title: String? = null
     ): Result<Unit> = importUrlWithCopy(url, headers, title).map { Unit }
+
+    /** The caller can stop waiting without cancelling a download it already confirmed. */
+    internal fun startUrlImport(url: String, headers: Map<String, String>, title: String?) =
+        backgroundImports.async { importUrl(url, headers, title) }
 
     suspend fun importUrlWithCopy(
         url: String,

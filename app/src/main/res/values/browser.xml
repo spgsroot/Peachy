@@ -14,7 +14,7 @@
     <string name="browser_non_get_navigation_blocked">Браузер заблокировал отправку формы на другой сайт или по HTTP</string>
     <string name="browser_insecure_connection">Соединение не защищено, страница заблокирована</string>
     <string name="browser_too_many_tabs">Слишком много вкладок</string>
-    <string name="browser_download_offered">Видео добавлено в список «Видео на странице»</string>
+    <string name="browser_download_confirm">Скачать «%1$s» с %2$s в галерею приложения?</string>
     <string name="browser_download_unsupported">Скачивание таких файлов не поддерживается</string>
     <string name="browser_page_crashed">Страница аварийно закрылась, обновите её</string>
     <string name="browser_tabs">Вкладки</string>

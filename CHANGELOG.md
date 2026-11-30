@@ -3,6 +3,11 @@
 All notable changes to Peachy Android are recorded here. This file starts with the native
 interface rebrand; earlier entries are not reconstructed.
 
+## 0.9.6
+
+- **Browser.** Confirm a video download to save it to the app gallery. Leaving the browser no longer cancels an in-progress import.
+- **Player.** Removed Sort and filter from the top bar. It remains available in the gallery.
+
 ## 0.9.5
 
 - **Player.** Sort and filter stays in the toolbar instead of occupying a row above the player. Documents and Browser move into More only when the buttons would not fit.

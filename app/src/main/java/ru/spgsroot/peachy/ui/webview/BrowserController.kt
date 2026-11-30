@@ -20,6 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebStorage
+import android.webkit.URLUtil
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -56,6 +57,7 @@ class BrowserTab(val id: Int) {
     var canGoForward by mutableStateOf(false)
     var blocked by mutableIntStateOf(0)
     var videos by mutableStateOf<List<FoundVideo>>(emptyList())
+    internal var downloadOffer by mutableStateOf<VideoDownloadOffer?>(null)
 
     /** Host of the page being shown. Read from WebView's request threads, so it is volatile. */
     @Volatile var host: String? = null
@@ -134,6 +136,8 @@ class PendingNavigation(val tabId: Int, val url: String)
  * the page; the tab is created only after the user approves it.
  */
 class PendingWindow(val url: String)
+
+internal data class VideoDownloadOffer(val video: FoundVideo, val fileName: String)
 
 /**
  * Owns the tabs and their WebViews. Everything here runs on the main thread except the
@@ -851,12 +855,25 @@ class BrowserController(
         settings.builtInZoomControls = true
         settings.displayZoomControls = false
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
-        setDownloadListener { url, _, _, mimeType, _ ->
-            if (mimeType?.startsWith("video/") == true && MediaSniffer.isAllowedDownload(url, tab.host)) {
-                tab.noteVideo(FoundVideo(url, MediaSniffer.classify(url) ?: MediaKind.FILE))
-                toast(R.string.browser_download_offered)
-            } else {
+        setDownloadListener { url, _, disposition, mimeType, _ ->
+            if (tab !== active || tab.webView !== this) return@setDownloadListener
+            if (!BrowserPolicy.isSecureWebTarget(url) || !MediaSniffer.isAllowedDownload(url, tab.host)) {
                 toast(R.string.browser_download_unsupported)
+                return@setDownloadListener
+            }
+            val fileName = disposition?.let { URLUtil.guessFileName(url, it, null) }
+            when (val kind = MediaSniffer.classifyDownload(url, mimeType, fileName)) {
+                MediaKind.FILE -> {
+                    // WebView does not say whether the page or the user requested the download.
+                    if (tab.downloadOffer == null) {
+                        tab.downloadOffer = VideoDownloadOffer(
+                            FoundVideo(url, kind),
+                            fileName ?: URLUtil.guessFileName(url, null, mimeType)
+                        )
+                    }
+                }
+                MediaKind.STREAM -> toast(R.string.browser_video_stream)
+                null -> toast(R.string.browser_download_unsupported)
             }
         }
         val shield = PageShield(this, engine, cosmeticRuntime, { mode().generic }) { blockerOff(it) || !mode().cosmetic }
@@ -987,6 +1004,7 @@ class BrowserController(
             tab.loading = true
             tab.blocked = 0
             tab.videos = emptyList()
+            tab.downloadOffer = null
         }
 
         override fun onPageCommitVisible(view: WebView, url: String) {

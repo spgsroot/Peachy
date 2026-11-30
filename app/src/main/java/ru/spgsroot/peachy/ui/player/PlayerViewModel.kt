@@ -18,10 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import ru.spgsroot.peachy.ui.gallery.MediaFilter
-import ru.spgsroot.peachy.ui.gallery.GalleryItem
-import ru.spgsroot.peachy.ui.gallery.galleryItems
-import ru.spgsroot.peachy.ui.gallery.filterGalleryItems
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.spgsroot.peachy.data.storage.UrlImporter
@@ -67,7 +64,6 @@ class PlayerViewModel @Inject constructor(
 
     val playerState: StateFlow<PlayerState> = exoPlayerWrapper.state
     val queue: StateFlow<List<Video>> = playlistManager.playlist
-    val filter = MutableStateFlow(MediaFilter())
 
     // Registered in init, so it must already be initialised: property initialisers and init blocks
     // run in declaration order.
@@ -113,12 +109,11 @@ class PlayerViewModel @Inject constructor(
 
     private fun loadVideosToPlaylist() {
         viewModelScope.launch {
-            combine(videos, filter) { videos, filter ->
-                galleryItems(videos, emptyList(), "", filter)
-                    .filterIsInstance<GalleryItem.VideoItem>().map { it.video }
-            }.flowOn(Dispatchers.Default).collectLatest { playlist ->
-                playlistManager.setPlaylist(playlist)
-            }
+            val newestFirst = compareByDescending<Video> { it.addedAt }.thenBy { it.id }
+            videos.map { it.sortedWith(newestFirst) }
+                .flowOn(Dispatchers.Default).collectLatest { playlist ->
+                    playlistManager.setPlaylist(playlist)
+                }
         }
     }
 

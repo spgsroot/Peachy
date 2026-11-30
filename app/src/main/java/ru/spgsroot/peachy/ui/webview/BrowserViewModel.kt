@@ -102,15 +102,15 @@ class BrowserViewModel @Inject constructor(
     }
 
     /**
-     * Saves a video the page offered into the library. Only HTTP(S) addresses that do not point
-     * into the user's own network are fetched, and streams (HLS, DASH) are refused.
+     * Saves a video the page offered into the library, even if the browser closes while it runs.
+     * The importer accepts only public HTTPS destinations; streams (HLS, DASH) are refused.
      */
     fun download(video: FoundVideo, pageHost: String?, headers: Map<String, String>, title: String?, onDone: (Result<Unit>) -> Unit) {
         viewModelScope.launch {
             val result = when {
                 video.kind == MediaKind.STREAM -> Result.failure(IllegalArgumentException("stream"))
                 !MediaSniffer.isAllowedDownload(video.url, pageHost) -> Result.failure(IllegalArgumentException("blocked"))
-                else -> importer.importUrl(video.url, headers, title)
+                else -> importer.startUrlImport(video.url, headers, title).await()
             }
             onDone(result)
         }

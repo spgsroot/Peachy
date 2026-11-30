@@ -33,7 +33,6 @@ import ru.spgsroot.peachy.ui.dialog.WebViewUrlDialog
 import ru.spgsroot.peachy.ui.settings.SettingsDrawer
 import ru.spgsroot.peachy.ui.settings.SettingsViewModel
 import ru.spgsroot.peachy.ui.webview.WebViewActivity
-import ru.spgsroot.peachy.ui.gallery.MediaFilterButton
 import ru.spgsroot.peachy.ui.theme.PeachyBrand
 import ru.spgsroot.peachy.ui.theme.peachyBrandWidth
 import ru.spgsroot.peachy.ui.theme.peachyMarkWidth
@@ -48,7 +47,6 @@ fun PlayerScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
-    val filter by viewModel.filter.collectAsStateWithLifecycle()
     val currentId = playerState.displayedVideoId()
     val appSettings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val nsfwOn = appSettings?.nsfwEnabled == true
@@ -111,7 +109,7 @@ fun PlayerScreen(
                         TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal)
                     )) {
                         LibraryTopBar(
-                            compact = maxWidth < 8.dp + 48.dp * (if (nsfwOn) 7 else 6),
+                            compact = maxWidth < 8.dp + 48.dp * (if (nsfwOn) 6 else 5),
                             onMenu = { scope.launch { drawerState.open() } },
                             onGallery = { navController.navigate("gallery") },
                             onAdd = { showAddDialog = true },
@@ -121,8 +119,7 @@ fun PlayerScreen(
                             onBrowser = {
                                 viewModel.pauseForWebView()
                                 context.startActivity(Intent(context, WebViewActivity::class.java))
-                            },
-                            sortAction = { MediaFilterButton(filter) { viewModel.filter.value = it } }
+                            }
                         )
                     }
                 }
@@ -249,7 +246,6 @@ private fun LibraryTopBar(
     onLibrary: () -> Unit,
     onDocuments: () -> Unit,
     onBrowser: () -> Unit,
-    sortAction: @Composable () -> Unit,
 ) {
     TopAppBar(
         title = {
@@ -276,7 +272,6 @@ private fun LibraryTopBar(
                     Icon(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.content_description_library))
                 }
             }
-            sortAction()
             if (compact) {
                 var expanded by remember { mutableStateOf(false) }
                 Box {

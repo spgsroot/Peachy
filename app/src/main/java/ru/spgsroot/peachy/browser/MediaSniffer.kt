@@ -28,6 +28,20 @@ object MediaSniffer {
         }
     }
 
+    internal fun classifyDownload(url: String, mimeType: String?, fileName: String?): MediaKind? {
+        val mime = mimeType?.substringBefore(';')?.trim()?.lowercase()
+        val fromUrl = classify(url)
+        val fromFileName = fileName?.let(::classify)
+        return when {
+            mime == "application/vnd.apple.mpegurl" || mime == "application/x-mpegurl" ||
+                mime == "audio/mpegurl" || mime == "audio/x-mpegurl" || mime == "application/dash+xml" ||
+                fromUrl == MediaKind.STREAM || fromFileName == MediaKind.STREAM -> MediaKind.STREAM
+            mime?.startsWith("video/") == true || fromUrl == MediaKind.FILE ||
+                fromFileName == MediaKind.FILE -> MediaKind.FILE
+            else -> null
+        }
+    }
+
     /**
      * Script run on demand (never injected into every page): reads `<video>` and `<source>`
      * elements and returns their addresses as a JSON string. Nothing is exposed to the page.

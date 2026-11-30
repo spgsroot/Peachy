@@ -237,6 +237,41 @@ fun BrowserScreen(
         }
     }
 
+    fun saveVideo(video: FoundVideo, title: String?, done: () -> Unit) {
+        viewModel.download(video, tab.host, controller.downloadHeaders(tab, video.url), title) { result ->
+            done()
+            say(result.fold(
+                onSuccess = { msgSaved },
+                onFailure = {
+                    when {
+                        it is DuplicateVideoException -> msgDuplicate
+                        video.kind == MediaKind.STREAM -> msgStream
+                        else -> msgFailed
+                    }
+                }
+            ))
+        }
+    }
+
+    val downloadOffer = tab.downloadOffer
+    if (downloadOffer != null && controller.pendingNavigation == null && controller.pendingWindow == null) {
+        AlertDialog(
+            onDismissRequest = { tab.downloadOffer = null },
+            title = { Text(stringResource(R.string.browser_video_save)) },
+            text = { Text(stringResource(R.string.browser_download_confirm, downloadOffer.fileName, BrowserUrls.displayHost(downloadOffer.video.url))) },
+            confirmButton = {
+                Button(onClick = {
+                    tab.downloadOffer = null
+                    say(context.getString(R.string.browser_video_saving))
+                    saveVideo(downloadOffer.video, downloadOffer.fileName) {}
+                }) { Text(stringResource(R.string.browser_video_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { tab.downloadOffer = null }) { Text(stringResource(R.string.btn_cancel)) }
+            }
+        )
+    }
+
     val fullscreen = controller.fullscreenView
     LaunchedEffect(activity, fullscreen != null) {
         val window = activity?.window ?: return@LaunchedEffect
@@ -509,26 +544,9 @@ fun BrowserScreen(
                             onDelete = viewModel::removeVisit
                         )
                     }
-                    Sheet.VIDEOS -> VideosSheet(
-                        videos = tab.videos,
-                        onSave = { video, done ->
-                            viewModel.download(video, tab.host, controller.downloadHeaders(tab, video.url), tab.title.ifBlank { null }) { result ->
-                                done()
-                                say(
-                                    result.fold(
-                                        onSuccess = { msgSaved },
-                                        onFailure = {
-                                            when {
-                                                it is DuplicateVideoException -> msgDuplicate
-                                                video.kind == MediaKind.STREAM -> msgStream
-                                                else -> msgFailed
-                                            }
-                                        }
-                                    )
-                                )
-                            }
-                        }
-                    )
+                    Sheet.VIDEOS -> VideosSheet(videos = tab.videos) { video, done ->
+                        saveVideo(video, tab.title.ifBlank { null }, done)
+                    }
                     Sheet.FILTERS -> {
                         var draft by remember(subscriptions) { mutableStateOf(subscriptions) }
                         var customRules by remember(profile) { mutableStateOf(profile.rules) }
