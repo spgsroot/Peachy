@@ -649,7 +649,11 @@ fun applyLocale(context: Context, languageCode: String) {
     // For Android 13+, use the new LocaleManager API
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val localeManager = context.getSystemService(Context.LOCALE_SERVICE) as android.app.LocaleManager
-        localeManager.applicationLocales = android.os.LocaleList(locale)
+        localeManager.applicationLocales = if (languageCode == LocaleManager.LANGUAGE_SYSTEM) {
+            android.os.LocaleList.getEmptyLocaleList()
+        } else {
+            android.os.LocaleList(locale)
+        }
     }
 }
 

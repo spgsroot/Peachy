@@ -70,7 +70,7 @@ fun PlayerScreen(
     var panX by rememberSaveable { mutableFloatStateOf(0f) }
     var panY by rememberSaveable { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(isFullscreen) {
+    DisposableEffect(activity, isFullscreen) {
         if (activity != null) {
             val window = activity.window
             val windowInsetsController = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
@@ -80,6 +80,14 @@ fun PlayerScreen(
                 windowInsetsController.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
                 windowInsetsController.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             } else {
+                activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                windowInsetsController.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        onDispose {
+            if (activity != null && isFullscreen) {
+                val window = activity.window
+                val windowInsetsController = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
                 activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 windowInsetsController.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
             }

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -17,10 +18,10 @@ interface MangaIdentityDao {
     @Query("SELECT * FROM manga_works WHERE workId = :workId")
     suspend fun getWork(workId: String): MangaWorkEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertWork(work: MangaWorkEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertWorks(works: List<MangaWorkEntity>)
 
     @Query("DELETE FROM manga_works WHERE workId = :workId")
@@ -38,10 +39,10 @@ interface MangaIdentityDao {
     @Query("SELECT COUNT(*) FROM manga_reading_units WHERE workId = :workId")
     suspend fun countUnitsInWork(workId: String): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertUnit(unit: MangaReadingUnitEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertUnits(units: List<MangaReadingUnitEntity>)
 
     @Query("DELETE FROM manga_reading_units WHERE unitId = :unitId")

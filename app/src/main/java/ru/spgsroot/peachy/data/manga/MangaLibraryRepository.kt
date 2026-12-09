@@ -48,13 +48,18 @@ class MangaLibraryRepository @Inject constructor(
     suspend fun setFavorite(detail: GalleryDetail, favorite: Boolean) {
         withContext(Dispatchers.IO) {
             val existing = dao.getById(detail.id)?.toDomain()
-            val current = existing?.let { listOf(it) }.orEmpty()
-            val next = if (favorite) {
-                policy.favorite(current, detail.toLibrary(favorite = false)).single()
-            } else {
-                policy.unfavorite(current.ifEmpty { listOf(detail.toLibrary(false)) }, detail.id).single()
+            if (favorite) {
+                val current = existing?.let { listOf(it) }.orEmpty()
+                val next = policy.favorite(current, detail.toLibrary(favorite = false, downloaded = false)).single()
+                dao.upsert(next.toEntity())
+            } else if (existing != null) {
+                if (existing.pagePaths.isEmpty()) {
+                    dao.deleteById(detail.id)
+                } else {
+                    val next = policy.unfavorite(listOf(existing), detail.id).single()
+                    dao.upsert(next.toEntity())
+                }
             }
-            dao.upsert(next.toEntity())
             runCatching { api.setFavorite(detail.id, favorite) }
         }
     }
@@ -87,11 +92,11 @@ private fun LibraryGallery.toEntity() = LibraryGalleryEntity(
     addedAt = System.currentTimeMillis()
 )
 
-private fun GalleryDetail.toLibrary(favorite: Boolean) = LibraryGallery(
+private fun GalleryDetail.toLibrary(favorite: Boolean, downloaded: Boolean = true) = LibraryGallery(
     id = id,
     title = title,
     thumbnailPath = thumbnailPath,
-    pagePaths = pagePaths,
+    pagePaths = if (downloaded) pagePaths else emptyList(),
     favorite = favorite
 )
 

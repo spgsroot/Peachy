@@ -106,13 +106,32 @@ class VaultManager @Inject constructor(
             val photoThumbnails = photos.associate { (entity, _) ->
                 entity.id to entity.thumbnailPath?.let(::File)?.takeIf { it.isFile }
             }
-            val galleries = libraryDao.getAll()
-            val pages = galleries.associate { gallery ->
-                gallery.id to mangaEntryNames(gallery).map { entryName ->
-                    val file = mangaFiles.pageFile(gallery.id, entryName.substringAfterLast('/'))
-                        ?.takeIf { it.isFile }
-                        ?: throw IOException("Saved manga entry is missing: $entryName")
-                    entryName to file
+            val rawGalleries = libraryDao.getAll()
+            val pages = HashMap<Int, List<Pair<String, File>>>(rawGalleries.size)
+            val galleries = rawGalleries.map { gallery ->
+                val entryNames = mangaEntryNames(gallery)
+                if (entryNames.isEmpty()) {
+                    pages[gallery.id] = emptyList()
+                    gallery
+                } else {
+                    val resolved = entryNames.map { entryName ->
+                        entryName to mangaFiles.pageFile(gallery.id, entryName.substringAfterLast('/'))?.takeIf { it.isFile }
+                    }
+                    val existing = resolved.mapNotNull { (entryName, file) -> file?.let { entryName to it } }
+                    when {
+                        existing.isEmpty() -> {
+                            pages[gallery.id] = emptyList()
+                            gallery.copy(pagePaths = "")
+                        }
+                        existing.size != entryNames.size -> {
+                            val missing = resolved.first { it.second == null }.first
+                            throw IOException("Saved manga entry is missing: $missing")
+                        }
+                        else -> {
+                            pages[gallery.id] = existing
+                            gallery
+                        }
+                    }
                 }
             }
             val notes = noteDao.getAll()
@@ -437,8 +456,15 @@ class VaultManager @Inject constructor(
             val haveGalleries = libraryDao.getAll().associateBy { it.id }
             for (gallery in data.galleries) {
                 val have = haveGalleries[gallery.id]
-                if (have == null) libraryDao.upsert(gallery)
-                else if (gallery.favorite && !have.favorite) libraryDao.upsert(have.copy(favorite = true))
+                if (have == null) {
+                    libraryDao.upsert(gallery)
+                } else {
+                    val mergedFavorite = have.favorite || gallery.favorite
+                    val mergedPages = if (have.pagePaths.isBlank() && gallery.pagePaths.isNotBlank()) gallery.pagePaths else have.pagePaths
+                    if (mergedFavorite != have.favorite || mergedPages != have.pagePaths) {
+                        libraryDao.upsert(have.copy(favorite = mergedFavorite, pagePaths = mergedPages))
+                    }
+                }
             }
             VaultMerge.readHistoryToWrite(readHistoryDao.getAll(), data.readHistory).forEach { readHistoryDao.upsert(it) }
             val haveMemory = memoryDao.getAll().associateBy { it.galleryId }

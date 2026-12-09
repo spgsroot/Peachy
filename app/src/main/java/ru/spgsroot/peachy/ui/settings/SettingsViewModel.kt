@@ -17,12 +17,14 @@ import ru.spgsroot.peachy.domain.dsp.HapticRuntimeConfig
 import ru.spgsroot.peachy.domain.model.Settings
 import ru.spgsroot.peachy.nsfw.NsfwGate
 import ru.spgsroot.peachy.security.AuthManager
+import ru.spgsroot.peachy.security.AuthSession
 import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val authManager: AuthManager,
+    private val authSession: AuthSession,
     val connectionManager: ButtplugConnectionManager,
     private val hapticRuntimeConfig: HapticRuntimeConfig,
     private val commandSender: CommandSender,
@@ -115,6 +117,8 @@ class SettingsViewModel @Inject constructor(
     fun setPassword(password: String) {
         viewModelScope.launch {
             authManager.setPassword(password)
+            authSession.setPasswordConfigured(true)
+            authSession.unlock()
         }
     }
 

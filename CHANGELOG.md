@@ -3,6 +3,12 @@
 All notable changes to Peachy Android are recorded here. This file starts with the native
 interface rebrand; earlier entries are not reconstructed.
 
+## 0.9.7
+
+- **Updates.** Migrated APK self-updates to `PackageInstaller.Session` with status reporting, fixed `StartActivityForResult` + `FLAG_ACTIVITY_NEW_TASK` conflicts, moved verified APKs out of evictable cache to `filesDir/updates`, added package-archive `<queries>`, and persisted install-resume state across Android 11+ permission restarts.
+- **Browser & manga reader.** Fixed returning to a restored browser page jumping ~3× downward due to physical-pixel vs. CSS-pixel mismatch in scroll restore, and anchored continuous vertical manga strip persistence on the top visible item so inter-page positions no longer snap downward.
+- **Library, vault, player & editors.** Separated favorite-only manga from downloaded galleries so Vault export and downloads keep working; switched Room manga identity parent upserts to `@Upsert` to avoid cascade deletes; fixed full-video auto-advance in `TimerController`, crop box drag gestures in the image editor, PDF markup/ink annotation moves, PDF search cross-page highlights and `importPages` jump, MuPDF native close/thumbnail synchronization, setting a password from Settings, resetting "System" language on Android 13+, `PlayerViewModel.importVideoFromUri` error handling, `ButtplugConnectionManager` cancellation/disconnect state, and fullscreen system-bar cleanup.
+
 ## 0.9.6
 
 - **Browser.** Confirm a video download to save it to the app gallery. Leaving the browser no longer cancels an in-progress import.

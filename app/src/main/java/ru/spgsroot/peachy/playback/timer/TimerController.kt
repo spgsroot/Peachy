@@ -70,6 +70,12 @@ class TimerController @OptIn(UnstableApi::class)
                     playNext()
                 }
             }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) {
+                    playNext()
+                }
+            }
         }
 
         fullVideoListener = listener

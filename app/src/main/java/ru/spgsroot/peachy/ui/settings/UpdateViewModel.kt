@@ -26,6 +26,12 @@ sealed interface UpdateCheckState {
     data class Failed(val reason: UpdateError) : UpdateCheckState
 }
 
+sealed interface UpdateInstallLaunch {
+    data class OpenPermissionSettings(val intent: Intent) : UpdateInstallLaunch
+    data class OpenFallbackInstaller(val intent: Intent) : UpdateInstallLaunch
+    data object SessionCommitted : UpdateInstallLaunch
+}
+
 @HiltViewModel
 class UpdateViewModel @Inject constructor(
     @ApplicationContext context: Context,
@@ -36,6 +42,7 @@ class UpdateViewModel @Inject constructor(
     val installedVersion: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.0.0"
     val options = preferences.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UpdatePreferencesState())
     val download = downloader.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UpdateDownloadState.Idle)
+    val installEvent: StateFlow<UpdateInstallEvent?> = UpdateInstallBus.event
     private val _check = MutableStateFlow<UpdateCheckState>(UpdateCheckState.Idle)
     val check: StateFlow<UpdateCheckState> = _check.asStateFlow()
     private val _dialogVisible = MutableStateFlow(false)
@@ -118,6 +125,52 @@ class UpdateViewModel @Inject constructor(
             } finally {
                 _actionBusy.value = false
             }
+        }
+    }
+
+    fun canInstallPackages(): Boolean = downloader.canInstallPackages()
+
+    fun clearPendingInstallResume() {
+        viewModelScope.launch {
+            runCatching { preferences.setResumeInstall(false) }
+        }
+    }
+
+    fun consumeInstallEvent(event: UpdateInstallEvent) {
+        UpdateInstallBus.consume(event)
+        if (event is UpdateInstallEvent.Failed && event.error != null) {
+            _actionError.value = event.error
+        }
+    }
+
+    suspend fun beginInstall(): UpdateInstallLaunch? {
+        if (_actionBusy.value) return null
+        _actionBusy.value = true
+        _actionError.value = null
+        UpdateInstallBus.clear()
+        return try {
+            if (!downloader.canInstallPackages()) {
+                preferences.setResumeInstall(true)
+                UpdateInstallLaunch.OpenPermissionSettings(downloader.permissionIntent())
+            } else {
+                preferences.setResumeInstall(false)
+                val fallback = downloader.startInstallSession()
+                if (fallback != null) {
+                    UpdateInstallLaunch.OpenFallbackInstaller(fallback)
+                } else {
+                    UpdateInstallLaunch.SessionCommitted
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: UpdateException) {
+            _actionError.value = failure.reason
+            null
+        } catch (_: java.io.IOException) {
+            _actionError.value = UpdateError.DOWNLOAD_FAILED
+            null
+        } finally {
+            _actionBusy.value = false
         }
     }
 

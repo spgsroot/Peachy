@@ -1,7 +1,9 @@
 package ru.spgsroot.peachy.ui.settings
 
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.text.format.Formatter
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -21,6 +23,7 @@ import kotlinx.coroutines.launch
 import ru.spgsroot.peachy.R
 import ru.spgsroot.peachy.data.update.UpdateDownloadState
 import ru.spgsroot.peachy.data.update.UpdateError
+import ru.spgsroot.peachy.data.update.UpdateInstallEvent
 
 @Composable
 fun UpdatesSection(viewModel: UpdateViewModel) {
@@ -63,11 +66,82 @@ fun UpdateDialogHost(viewModel: UpdateViewModel) {
     // Observe for the authenticated app's lifetime, including while the dialog is closed.
     val download by viewModel.download.collectAsStateWithLifecycle()
     val check by viewModel.check.collectAsStateWithLifecycle()
+    val options by viewModel.options.collectAsStateWithLifecycle()
     val busy by viewModel.actionBusy.collectAsStateWithLifecycle()
     val actionError by viewModel.actionError.collectAsStateWithLifecycle()
+    val installEvent by viewModel.installEvent.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val installer = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    val installLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    lateinit var permissionLauncher: androidx.activity.result.ActivityResultLauncher<Intent>
+    fun launchInstall() {
+        scope.launch {
+            when (val launch = viewModel.beginInstall()) {
+                is UpdateInstallLaunch.OpenPermissionSettings -> {
+                    try {
+                        permissionLauncher.launch(launch.intent)
+                    } catch (e: ActivityNotFoundException) {
+                        Log.e("UpdateDialogHost", "Failed to open install permission settings", e)
+                        viewModel.installerUnavailable()
+                    } catch (e: SecurityException) {
+                        Log.e("UpdateDialogHost", "SecurityException opening install permission settings", e)
+                        viewModel.installerUnavailable()
+                    }
+                }
+                is UpdateInstallLaunch.OpenFallbackInstaller -> {
+                    try {
+                        installLauncher.launch(launch.intent)
+                    } catch (e: ActivityNotFoundException) {
+                        Log.e("UpdateDialogHost", "Failed to launch fallback installer", e)
+                        viewModel.installerUnavailable()
+                    } catch (e: SecurityException) {
+                        Log.e("UpdateDialogHost", "SecurityException launching fallback installer", e)
+                        viewModel.installerUnavailable()
+                    }
+                }
+                UpdateInstallLaunch.SessionCommitted, null -> Unit
+            }
+        }
+    }
+    permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (viewModel.canInstallPackages()) {
+            viewModel.clearPendingInstallResume()
+            launchInstall()
+        }
+    }
+    LaunchedEffect(options.resumeInstall, download) {
+        if (options.resumeInstall && download !is UpdateDownloadState.Idle) {
+            viewModel.showDialog()
+            if (download is UpdateDownloadState.Ready) {
+                viewModel.clearPendingInstallResume()
+                if (viewModel.canInstallPackages()) {
+                    launchInstall()
+                }
+            }
+        }
+    }
+    LaunchedEffect(installEvent) {
+        val event = installEvent ?: return@LaunchedEffect
+        when (event) {
+            is UpdateInstallEvent.Confirm -> {
+                viewModel.consumeInstallEvent(event)
+                val sanitized = Intent(event.intent).apply {
+                    flags = flags and Intent.FLAG_ACTIVITY_NEW_TASK.inv()
+                }
+                try {
+                    installLauncher.launch(sanitized)
+                } catch (e: ActivityNotFoundException) {
+                    Log.e("UpdateDialogHost", "PackageInstaller confirm activity not found", e)
+                    viewModel.installerUnavailable()
+                } catch (e: SecurityException) {
+                    Log.e("UpdateDialogHost", "SecurityException launching PackageInstaller confirm", e)
+                    viewModel.installerUnavailable()
+                }
+            }
+            is UpdateInstallEvent.Succeeded,
+            is UpdateInstallEvent.Failed -> viewModel.consumeInstallEvent(event)
+        }
+    }
     if (!visible) return
 
     val release = when (val state = download) {
@@ -79,7 +153,7 @@ fun UpdateDialogHost(viewModel: UpdateViewModel) {
     val downloading = download is UpdateDownloadState.Downloading || download is UpdateDownloadState.Verifying
     val failure = visibleUpdateError(actionError, download, check)
     AlertDialog(
-        onDismissRequest = viewModel::hideDialog,
+        onDismissRequest = { if (!busy) viewModel.hideDialog() },
         title = { Text(stringResource(R.string.updates_title)) },
         text = {
             Column(
@@ -104,7 +178,12 @@ fun UpdateDialogHost(viewModel: UpdateViewModel) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Text(stringResource(R.string.updates_verifying))
                     }
-                    is UpdateDownloadState.Ready -> Text(stringResource(R.string.updates_ready))
+                    is UpdateDownloadState.Ready -> {
+                        if (busy) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                        Text(stringResource(R.string.updates_ready))
+                    }
                     else -> when (check) {
                         UpdateCheckState.Checking -> {
                             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -128,18 +207,7 @@ fun UpdateDialogHost(viewModel: UpdateViewModel) {
                 download is UpdateDownloadState.Ready -> Column(horizontalAlignment = Alignment.End) {
                     TextButton(
                         enabled = !busy,
-                        onClick = {
-                            scope.launch {
-                                val intent = viewModel.installationIntent() ?: return@launch
-                                try {
-                                    installer.launch(intent)
-                                } catch (_: ActivityNotFoundException) {
-                                    viewModel.installerUnavailable()
-                                } catch (_: SecurityException) {
-                                    viewModel.installerUnavailable()
-                                }
-                            }
-                        }
+                        onClick = ::launchInstall
                     ) { Text(stringResource(R.string.updates_install)) }
                     TextButton(enabled = !busy, onClick = viewModel::cancelDownload) {
                         Text(stringResource(R.string.updates_discard))
@@ -170,7 +238,11 @@ fun UpdateDialogHost(viewModel: UpdateViewModel) {
                 }
             }
         },
-        dismissButton = { TextButton(onClick = viewModel::hideDialog) { Text(stringResource(R.string.updates_close)) } }
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = viewModel::hideDialog) {
+                Text(stringResource(R.string.updates_close))
+            }
+        }
     )
 }
 

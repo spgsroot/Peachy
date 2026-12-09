@@ -95,7 +95,7 @@ fun GalleryDetailScreen(
     val identitySnapshot by viewModel.identitySnapshot.collectAsStateWithLifecycle()
     val readHistoryByGallery by viewModel.readHistoryByGallery.collectAsStateWithLifecycle()
     LaunchedEffect(galleryId) { viewModel.load(galleryId) }
-    val saved = library.any { it.id == galleryId }
+    val saved = library.any { it.id == galleryId && it.pagePaths.isNotEmpty() }
     val favorite = library.any { it.id == galleryId && it.favorite }
     val detail = state.detail
     val note by remember(galleryId) { viewModel.note(galleryId) }.collectAsStateWithLifecycle(initialValue = null)

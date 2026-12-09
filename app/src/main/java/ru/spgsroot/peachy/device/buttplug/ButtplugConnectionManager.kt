@@ -5,6 +5,7 @@ import io.github.spgsroot.buttplug.ButtplugClient
 import io.github.spgsroot.buttplug.ButtplugClientConfig
 import io.github.spgsroot.buttplug.ButtplugClientState
 import io.github.spgsroot.buttplug.device.ActuatorType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -87,12 +88,16 @@ class ButtplugConnectionManager @Inject constructor() {
         client = newClient
 
         stateCollectionJob = scope.launch {
-            newClient.state.collect { bs -> _state.value = mapState(bs) }
+            newClient.state.collect { bs ->
+                if (client === newClient) _state.value = mapState(bs)
+            }
         }
         deviceCollectionJob = scope.launch {
             newClient.devices.collect { libDevices ->
-                _rawDevices.value = libDevices
-                _devices.value = libDevices.map { mapDevice(it) }
+                if (client === newClient) {
+                    _rawDevices.value = libDevices
+                    _devices.value = libDevices.map { mapDevice(it) }
+                }
             }
         }
         connectionJob = scope.launch {
@@ -100,9 +105,13 @@ class ButtplugConnectionManager @Inject constructor() {
                 newClient.connect()
                 newClient.requestDeviceList()
                 newClient.startScanning()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Connection failed: ${e.message}", e)
-                _state.value = DeviceState.Error(e.message ?: "Connection failed")
+                if (client === newClient) {
+                    _state.value = DeviceState.Error(e.message ?: "Connection failed")
+                }
             }
         }
     }
@@ -119,6 +128,7 @@ class ButtplugConnectionManager @Inject constructor() {
         client = null
         _state.value = DeviceState.Disconnected
         _devices.value = emptyList()
+        _rawDevices.value = emptyList()
     }
 
     fun startScanning() {

@@ -644,10 +644,10 @@ class BrowserController(
      * direction changes, so jitter at one spot cannot toggle the toolbar.
      */
     fun onScroll(tab: BrowserTab, scrollY: Int, delta: Int) {
-        tab.scrollY = scrollY.coerceAtLeast(0)
         // A load that never finishes (error page) must not freeze the chrome logic forever.
         if (tab.pendingScrollY >= 0 && !tab.loading) tab.pendingScrollY = -1
         if (tab.scrollRestoring || tab.pendingScrollY >= 0) return
+        tab.scrollY = scrollY.coerceAtLeast(0)
         schedulePersist()
         // A jump larger than the viewport is programmatic (restore, anchor, in-page jump), not a
         // gesture; letting it count would slam the chrome shut.
@@ -692,21 +692,47 @@ class BrowserController(
         val target = tab.pendingScrollY
         tab.pendingScrollY = -1
         if (target <= 0 || tab.webView !== view) return
+        val generation = tab.pageGeneration
         tab.scrollRestoring = true
         view.scrollTo(0, target)
         view.postDelayed({
-            // Ask the page where it actually is; only a page that did not take the offset gets the
-            // direct script call, so a working WebView is not scrolled twice.
-            if (tab.webView === view) {
-                view.evaluateJavascript("window.scrollY") { value ->
-                    val current = value?.trim()?.toFloatOrNull() ?: 0f
-                    if (current + 1f < target) {
-                        view.evaluateJavascript("window.scrollTo(0,$target)", null)
+            if (tab.webView !== view || tab.pageGeneration != generation) {
+                if (tab.pageGeneration == generation) tab.scrollRestoring = false
+                return@postDelayed
+            }
+            if (view.scrollY + 1 >= target) {
+                tab.scrollY = view.scrollY.coerceAtLeast(0)
+                tab.scrollRestoring = false
+                return@postDelayed
+            }
+            // Ask the page where it actually is in CSS pixels; only a page that did not take the
+            // offset gets the direct script call, converted from physical pixels using view scale.
+            @Suppress("DEPRECATION")
+            val cssTarget = computeCssScrollTarget(
+                physicalY = target,
+                viewScale = view.scale,
+                displayDensity = activity.resources.displayMetrics.density
+            )
+            view.evaluateJavascript("window.scrollY") { value ->
+                if (tab.webView !== view || tab.pageGeneration != generation) {
+                    if (tab.pageGeneration == generation) tab.scrollRestoring = false
+                    return@evaluateJavascript
+                }
+                val currentCss = value?.trim()?.toFloatOrNull() ?: 0f
+                if (shouldFallbackCssScroll(currentCss, cssTarget)) {
+                    view.evaluateJavascript("window.scrollTo(0,$cssTarget)") {
+                        view.post {
+                            if (tab.webView === view && tab.pageGeneration == generation) {
+                                tab.scrollY = view.scrollY.coerceAtLeast(0)
+                                tab.scrollRestoring = false
+                            }
+                        }
                     }
+                } else {
+                    tab.scrollY = view.scrollY.coerceAtLeast(0)
+                    tab.scrollRestoring = false
                 }
             }
-            tab.scrollRestoring = false
-            tab.scrollY = view.scrollY.coerceAtLeast(tab.scrollY)
         }, SCROLL_RESTORE_SETTLE_MS)
     }
 
@@ -1217,3 +1243,16 @@ class BrowserController(
         private const val CHROME_REVEAL_TRAVEL_DP = 20f
     }
 }
+
+internal fun computeCssScrollTarget(physicalY: Int, viewScale: Float, displayDensity: Float): Int {
+    if (physicalY <= 0) return 0
+    val scale = when {
+        viewScale > 0f -> viewScale
+        displayDensity > 0f -> displayDensity
+        else -> 1f
+    }
+    return (physicalY / scale).roundToInt().coerceAtLeast(0)
+}
+
+internal fun shouldFallbackCssScroll(currentCssY: Float, targetCssY: Int): Boolean =
+    targetCssY > 0 && currentCssY + 1f < targetCssY

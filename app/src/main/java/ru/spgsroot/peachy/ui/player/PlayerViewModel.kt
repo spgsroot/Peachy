@@ -2,12 +2,15 @@ package ru.spgsroot.peachy.ui.player
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
+import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ru.spgsroot.peachy.R
 import ru.spgsroot.peachy.data.storage.UrlImporter
 import ru.spgsroot.peachy.data.repository.SettingsRepository
 import ru.spgsroot.peachy.data.repository.VideoRepository
@@ -221,11 +225,19 @@ class PlayerViewModel @Inject constructor(
 
     fun importVideoFromUri(uri: Uri) {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                val inputStream = context.contentResolver.openInputStream(uri) ?: return@withContext
-                val fileName = "${System.currentTimeMillis()}.mp4"
-                val savedFile = storageManager.save(inputStream, fileName)
-                videoImporter.persist(savedFile)
+            try {
+                withContext(Dispatchers.IO) {
+                    val fileName = "${System.currentTimeMillis()}.mp4"
+                    val savedFile = context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                        storageManager.save(inputStream, fileName)
+                    } ?: return@withContext
+                    videoImporter.persist(savedFile)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("PlayerViewModel", "Failed to import video from URI", e)
+                Toast.makeText(context, context.getString(R.string.error_download_failed), Toast.LENGTH_LONG).show()
             }
         }
     }

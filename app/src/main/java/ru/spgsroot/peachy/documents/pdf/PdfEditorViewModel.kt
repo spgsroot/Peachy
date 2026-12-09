@@ -10,8 +10,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -151,8 +153,13 @@ class PdfEditorViewModel @Inject constructor(
     private suspend fun openEngine(password: String?) {
         val file = workingFile ?: return
         try {
-            val opened = withContext(io) { PdfEngine.open(file, password, editFontFile) }
-            engine?.close()
+            val previous = engine
+            engine = null
+            val opened = withContext(io) {
+                previous?.close()
+                thumbnailCache.clear()
+                PdfEngine.open(file, password, editFontFile)
+            }
             engine = opened
             openedWithPassword = password != null
             if (password != null) sessionPassword = password
@@ -219,8 +226,14 @@ class PdfEditorViewModel @Inject constructor(
 
     override fun onCleared() {
         sessionPassword = null
-        engine?.close()
+        renderJob?.cancel()
+        draftJob?.cancel()
+        val toClose = engine
         engine = null
+        CoroutineScope(io).launch {
+            toClose?.close()
+            thumbnailCache.clear()
+        }
         super.onCleared()
     }
 
@@ -286,7 +299,6 @@ class PdfEditorViewModel @Inject constructor(
     suspend fun thumbnail(index: Int, heightPx: Int): ImageBitmap? {
         val current = engine ?: return null
         if (heightPx <= 0) return null
-        thumbnailCache[index]?.let { return it.asImageBitmap() }
         return withContext(io) {
             thumbnailCache[index]?.let { return@withContext it.asImageBitmap() }
             val bounds = try {
@@ -314,8 +326,17 @@ class PdfEditorViewModel @Inject constructor(
         _state.value = _state.value.copy(showThumbnails = !_state.value.showThumbnails)
     }
 
-    private fun invalidateThumbnails() {
-        thumbnailCache.clear()
+    private suspend fun invalidateThumbnails() {
+        withContext(io) { thumbnailCache.clear() }
+    }
+
+    private suspend fun closeEngineOnIo() {
+        val old = engine
+        engine = null
+        withContext(NonCancellable + io) {
+            old?.close()
+            thumbnailCache.clear()
+        }
     }
 
     /**
@@ -345,7 +366,7 @@ class PdfEditorViewModel @Inject constructor(
 
     internal fun requestCertificatePicker(onPick: () -> Unit) = withSignatureWarning(onPick)
 
-    private suspend fun loadPage(index: Int) {
+    private suspend fun loadPage(index: Int, hitQuads: List<PdfQuad> = emptyList()) {
         val current = engine ?: return
         val pages = current.pageCount
         val clamped = index.coerceIn(0, (pages - 1).coerceAtLeast(0))
@@ -358,7 +379,7 @@ class PdfEditorViewModel @Inject constructor(
             selection = null,
             selectedLine = null,
             selectedAnnotation = null,
-            activeHitQuads = emptyList(),
+            activeHitQuads = hitQuads,
             inkDraft = emptyList(),
         )
         renderPage(force = true)
@@ -366,11 +387,11 @@ class PdfEditorViewModel @Inject constructor(
         withContext(io) { sessions.saveLastPosition(sessionId ?: return@withContext, clamped, 0) }
     }
 
-    fun goToPage(index: Int) {
+    fun goToPage(index: Int, hitQuads: List<PdfQuad> = emptyList()) {
         if (_state.value.phase != PdfPhase.READY) return
         viewModelScope.launch {
             _state.value = _state.value.copy(busy = true)
-            loadPage(index)
+            loadPage(index, hitQuads)
             _state.value = _state.value.copy(busy = false)
         }
     }
@@ -743,13 +764,16 @@ class PdfEditorViewModel @Inject constructor(
                     Log.e(TAG, "PDF edit was committed; session update failed", e)
                 }
             } finally {
-                stagedEngine?.close()
+                val oldEngine = engine
+                engine = null
+                withContext(NonCancellable + io) {
+                    stagedEngine?.close()
+                    oldEngine?.close()
+                    thumbnailCache.clear()
+                }
                 redactedFile.delete()
                 committedFile.delete()
                 if (!replaced && snapshotPushed) stack.discardLatest()
-                engine?.close()
-                engine = null
-                invalidateThumbnails()
                 _state.value = _state.value.copy(
                     textEditor = null,
                     selection = null,
@@ -769,9 +793,7 @@ class PdfEditorViewModel @Inject constructor(
     }
 
     private suspend fun reopenWorkingCopy() {
-        engine?.close()
-        engine = null
-        thumbnailCache.clear()
+        closeEngineOnIo()
         openEngine(sessionPassword)
     }
 
@@ -819,7 +841,7 @@ class PdfEditorViewModel @Inject constructor(
             search = search.copy(index = index),
             activeHitQuads = hit.quads,
         )
-        if (hit.pageIndex != _state.value.pageIndex) goToPage(hit.pageIndex)
+        if (hit.pageIndex != _state.value.pageIndex) goToPage(hit.pageIndex, hit.quads)
     }
 
     fun clearSearch() {
@@ -950,7 +972,7 @@ class PdfEditorViewModel @Inject constructor(
             val imported = withContext(io) { importFromUri(uri, at) }
             _state.value = _state.value.copy(busy = false)
             if (imported) {
-                loadPage(at.coerceAtMost(_state.value.pageCount - 1))
+                loadPage(at)
                 notify(R.string.pdf_notice_page_imported)
             }
         }
@@ -1025,9 +1047,7 @@ class PdfEditorViewModel @Inject constructor(
                 ok
             }
             if (!restored) return
-            engine?.close()
-            engine = null
-            invalidateThumbnails()
+            closeEngineOnIo()
             val id = sessionId
             if (id != null) withContext(io) { sessions.markDirty(id) }
             _state.value = _state.value.copy(dirty = true)
@@ -1094,8 +1114,7 @@ class PdfEditorViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            engine?.close()
-            engine = null
+            closeEngineOnIo()
             withContext(io) { sessions.discard(id) }
             onDone()
         }

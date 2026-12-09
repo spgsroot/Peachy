@@ -29,6 +29,25 @@ class MangaLibraryPolicyTest {
         assertNull(MangaLibraryPolicy().find(next, 9))
     }
 
+    @Test
+    fun favoritingUndownloadedGalleryKeepsEmptyPagePaths() {
+        val undownloaded = sample(id = 12).copy(pagePaths = emptyList())
+        val next = MangaLibraryPolicy().favorite(emptyList(), undownloaded)
+        assertEquals(1, next.size)
+        assertTrue(next.single().favorite)
+        assertTrue(next.single().pagePaths.isEmpty())
+    }
+
+    @Test
+    fun favoritingAlreadyDownloadedGalleryPreservesLocalPagePaths() {
+        val downloaded = sample(id = 12)
+        val undownloadedIncoming = downloaded.copy(pagePaths = emptyList(), favorite = false)
+        val next = MangaLibraryPolicy().favorite(listOf(downloaded), undownloadedIncoming)
+        assertEquals(1, next.size)
+        assertTrue(next.single().favorite)
+        assertEquals(downloaded.pagePaths, next.single().pagePaths)
+    }
+
     private fun sample(id: Int) = LibraryGallery(
         id = id,
         title = "Eat The Rich!",

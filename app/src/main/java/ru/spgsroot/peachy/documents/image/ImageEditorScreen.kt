@@ -482,10 +482,10 @@ private fun CropOverlay(
                             onCropChange(PxRect.fromDrag(px, py, px, py, imageWidth, imageHeight))
                         }
                     },
-                    onDrag = { change, dragAmount ->
+                    onDrag = { change, _ ->
                         change.consume()
-                        val dx = dragAmount.x / scale
-                        val dy = dragAmount.y / scale
+                        val dx = (change.position.x - dragOrigin.x) / scale
+                        val dy = (change.position.y - dragOrigin.y) / scale
                         val next = when (dragMode) {
                             CropDrag.NONE -> dragStart
                             CropDrag.NEW -> {

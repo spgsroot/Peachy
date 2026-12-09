@@ -155,7 +155,7 @@ class GalleryDetailViewModel @Inject constructor(
         }
     }
 
-    fun isSaved(id: Int): Boolean = libraryItems.value.any { it.id == id }
+    fun isSaved(id: Int): Boolean = libraryItems.value.any { it.id == id && it.pagePaths.isNotEmpty() }
 
     fun isFavorite(id: Int): Boolean = libraryItems.value.any { it.id == id && it.favorite }
 

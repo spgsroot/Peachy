@@ -638,7 +638,9 @@ class PdfEngine private constructor(
         val annotation = page.getAnnotations().orEmptyList().getOrNull(annotationIndex)
             ?: throw PdfException(PdfError(PdfErrorCode.NO_ANNOTATION))
         try {
-            annotation.setRect(toRect(toPdfRect(annotation.bounds).translated(dx, dy)))
+            if (!annotation.hasQuadPoints() && !annotation.hasInkList()) {
+                annotation.setRect(toRect(toPdfRect(annotation.bounds).translated(dx, dy)))
+            }
             if (annotation.hasQuadPoints()) {
                 annotation.setQuadPoints(
                     annotation.quadPoints.map { quad ->

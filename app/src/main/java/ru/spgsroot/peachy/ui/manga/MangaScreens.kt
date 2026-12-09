@@ -113,7 +113,7 @@ fun MangaLibraryScreen(
         MangaIdentityProjector.preferredLanguagesFor(emptyList(), appLanguage)
     }
     val shown = remember(library, favoritesOnly) {
-        if (favoritesOnly) library.filter { it.favorite } else library
+        if (favoritesOnly) library.filter { it.favorite } else library.filter { it.pagePaths.isNotEmpty() }
     }
     val projectedGroups = remember(shown, remembered, preferredLanguages, identitySnapshot) {
         MangaIdentityProjector.projectList(

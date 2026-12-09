@@ -326,12 +326,12 @@ private fun NativeReader(
             // The first strip measure uses the placeholder aspect. Wait for the height reported after the
             // real aspect arrives, and abandon the restore if the reader moves or jumps meanwhile.
             val result = snapshotFlow {
-                val centered = strip.centeredPage()
-                val moved = strip.isScrollInProgress || (centered >= 0 && centered != targetPage)
+                val top = strip.firstVisibleItemIndex
+                val moved = strip.isScrollInProgress || top != targetPage
                 val height = stripHeights[targetPage]
                 when {
                     restored || moved -> true to null
-                    centered == targetPage && height != null -> false to height
+                    top == targetPage && height != null -> false to height
                     else -> null
                 }
             }.filterNotNull().first()
@@ -350,19 +350,29 @@ private fun NativeReader(
         LaunchedEffect(pager, strip) {
             if (stripMode) {
                 snapshotFlow {
-                    val page = strip.centeredPage()
-                    val offset = if (keepsOffset && page >= 0) strip.offsetFractionOf(page) else 0f
-                    Triple(page, !strip.isScrollInProgress, offset)
-                }.collect { (page, idle, offset) ->
-                    if (page >= 0) {
-                        currentPage = page
-                        // Until the stored offset is applied, samples describe the top of the page, not the user.
-                        if (restored) currentFraction = offset
-                        if (gate.onPage(page, idle)) {
+                    val centered = strip.centeredPage()
+                    val anchor = if (keepsOffset) strip.topVisiblePosition() else null
+                    Triple(centered, !strip.isScrollInProgress, anchor)
+                }.collect { (centered, idle, anchor) ->
+                    if (centered >= 0) {
+                        if (gate.onPage(centered, idle)) {
                             viewModel.onPageTurned()
-                            translation.onPageSettled(page, latestSettings)
+                            translation.onPageSettled(centered, latestSettings)
                         }
-                        if (restored && idle) persistPosition(page, offset)
+                        if (keepsOffset) {
+                            val pos = anchor ?: ReaderPosition(centered, 0f)
+                            if (restored) {
+                                currentPage = pos.page
+                                currentFraction = pos.offset
+                                if (idle) persistPosition(pos.page, pos.offset)
+                            } else {
+                                currentPage = centered
+                            }
+                        } else {
+                            currentPage = centered
+                            if (restored) currentFraction = 0f
+                            if (restored && idle) persistPosition(centered, 0f)
+                        }
                     }
                 }
             } else {
@@ -383,8 +393,8 @@ private fun NativeReader(
                 // Read layout now, not the last idle sample: Back can interrupt a fling.
                 if (restored) {
                     if (keepsOffset) {
-                        val page = strip.centeredPage().takeIf { it >= 0 } ?: currentPage
-                        persistPosition(page, strip.offsetFractionOf(page))
+                        val anchor = strip.topVisiblePosition() ?: ReaderPosition(currentPage, currentFraction)
+                        persistPosition(anchor.page, anchor.offset)
                     } else if (stripMode) {
                         val page = strip.centeredPage().takeIf { it >= 0 } ?: currentPage
                         persistPosition(page, 0f)
@@ -807,6 +817,14 @@ private fun LazyListState.centeredPage(): Int {
 private fun LazyListState.offsetFractionOf(page: Int): Float {
     val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == page } ?: return 0f
     return pageOffsetFraction(item.offset, item.size)
+}
+
+/** Anchors continuous-strip persistence on the top visible item so inter-page splits never snap down. */
+private fun LazyListState.topVisiblePosition(): ReaderPosition? {
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == firstVisibleItemIndex }
+        ?: layoutInfo.visibleItemsInfo.firstOrNull()
+        ?: return null
+    return ReaderPosition(item.index, pageOffsetFraction(item.offset, item.size))
 }
 
 @OptIn(ExperimentalFoundationApi::class)
