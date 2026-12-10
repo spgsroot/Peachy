@@ -3,6 +3,10 @@
 All notable changes to Peachy Android are recorded here. This file starts with the native
 interface rebrand; earlier entries are not reconstructed.
 
+## 0.9.8
+
+- **External downloader.** Added `CATEGORY_BROWSABLE`, download/video MIME types, and direct video URL `pathPattern`s to `ShareReceiverActivity`, and removed the bare `http`/`https` filter so browsers include Peachy in "Download with External Downloader" instead of filtering it out as a web browser.
+
 ## 0.9.7
 
 - **Updates.** Migrated APK self-updates to `PackageInstaller.Session` with status reporting, fixed `StartActivityForResult` + `FLAG_ACTIVITY_NEW_TASK` conflicts, moved verified APKs out of evictable cache to `filesDir/updates`, added package-archive `<queries>`, and persisted install-resume state across Android 11+ permission restarts.

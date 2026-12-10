@@ -35,8 +35,8 @@ android {
         manifestPlaceholders["peachyAppLabel"] = "@string/app_name"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.9.7"
+        versionCode = 24
+        versionName = "0.9.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
