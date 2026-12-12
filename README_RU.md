@@ -4,15 +4,15 @@
 
 Фотографии, видео и чтение — в одном приложении для Android. Peachy объединяет локальную медиатеку, плеер, HTTPS-браузер и ридер манги 18+, а при желании синхронизирует совместимые устройства через Intiface Central.
 
-**Android 8.0+ · v0.9.8 (versionCode 24) · Русский / English · AGPL-3.0**
+**Android 8.0+ · v0.9.9 (versionCode 25) · Русский / English · Source Available**
 
-Ниже описаны **исходники версии 0.9.8**, а не возможности каждого старого APK.
+Ниже описаны **исходники версии 0.9.9**, а не возможности каждого старого APK.
 
-[Скачать APK](https://github.com/spgsroot/Peachy/releases/latest) · [Сайт](https://peachyproject.org/) · [English](README.md) · [Приватность](#приватность-и-сеть) · [Сборка](#сборка)
+[Скачать APK](https://github.com/spgsroot/Peachy/releases/latest/download/app-release-unsigned-signed.apk) · [Сайт](https://peachyproject.org/) · [English](README.md) · [Приватность](#приватность-и-сеть) · [Сборка](#сборка)
 
 ## Установка
 
-Откройте [последний релиз](https://github.com/spgsroot/Peachy/releases/latest), скачайте **`.apk` из раздела Assets** и откройте его на Android. Если система попросит, разрешите установку из приложения, открывшего файл. `.aab` не предназначен для прямой установки.
+[Скачайте подписанный APK](https://github.com/spgsroot/Peachy/releases/latest/download/app-release-unsigned-signed.apk) и откройте его на Android. [Что изменилось в релизе](https://github.com/spgsroot/Peachy/releases/latest). Если система попросит, разрешите установку из приложения, открывшего файл. `.aab` не предназначен для прямой установки.
 
 Задайте пароль приложения, затем импортируйте фото/видео или отправьте их в Peachy через «Поделиться». Для локального просмотра сетевой аккаунт не нужен. Браузер, каталог, перевод и подключение устройств можно не использовать.
 
@@ -124,4 +124,8 @@
 
 `assembleRelease` создаёт неподписанный APK. [GitHub Actions](.github/workflows/release.yml) подписывает релизы секретами репозитория по тегу `v*` или при ручном запуске.
 
-[Исходники](https://github.com/spgsroot/Peachy) · [GNU AGPL v3.0](LICENSE) · [Сторонние компоненты](NOTICE)
+[Исходники](https://github.com/spgsroot/Peachy) · [Source Available](LICENSE) · [Сторонние компоненты](NOTICE)
+
+## Лицензия
+
+Для собственного кода spgsroot можно выбрать [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.txt) или [AGPL v3](LICENSES/AGPL-3.0.txt). Полная Android-сборка включает MuPDF и распространяется по AGPL v3 без дополнительных ограничений на коммерческое использование. На сторонние компоненты и чужие вклады условия PolyForm не распространяются. См. [границы лицензий](LICENSE).

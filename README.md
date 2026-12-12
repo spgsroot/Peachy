@@ -4,15 +4,15 @@
 
 Your photos, videos and reading, in one Android app. Peachy combines a local media library, a player, an HTTPS browser and an adult manga reader, with optional device sync through Intiface Central.
 
-**Android 8.0+ · v0.9.8 (versionCode 24) · English / Русский · AGPL-3.0**
+**Android 8.0+ · v0.9.9 (versionCode 25) · English / Русский · Source Available**
 
-Capabilities below describe the **0.9.8 source**, not a claim about every older APK.
+Capabilities below describe the **0.9.9 source**, not a claim about every older APK.
 
-[Download APK](https://github.com/spgsroot/Peachy/releases/latest) · [Website](https://peachyproject.org/) · [Русский](README_RU.md) · [Privacy](#privacy-and-network) · [Build](#build)
+[Download APK](https://github.com/spgsroot/Peachy/releases/latest/download/app-release-unsigned-signed.apk) · [Website](https://peachyproject.org/) · [Русский](README_RU.md) · [Privacy](#privacy-and-network) · [Build](#build)
 
 ## Install
 
-Open the [latest release](https://github.com/spgsroot/Peachy/releases/latest), download the **`.apk` under Assets**, and open it on your Android phone. Allow installation from the app that opened the file if Android asks. The `.aab` is not for direct installation.
+[Download the signed APK](https://github.com/spgsroot/Peachy/releases/latest/download/app-release-unsigned-signed.apk) and open it on Android. [Release notes](https://github.com/spgsroot/Peachy/releases/latest). Allow installation from the app that opened the file if Android asks. The `.aab` is not for direct installation.
 
 Set an app password, then import photos/videos or share them to Peachy. Local playback and photo browsing need no online account. Open the browser, catalog, translation or device connection only if you want those features.
 
@@ -124,4 +124,8 @@ On Windows: `.\gradlew.bat :app:assembleDebug`. Output: `app/build/outputs/apk/d
 
 `assembleRelease` produces an unsigned APK. [GitHub Actions](.github/workflows/release.yml) signs release builds with repository secrets on a `v*` tag or manual dispatch.
 
-[Source](https://github.com/spgsroot/Peachy) · [GNU AGPL v3.0](LICENSE) · [Third-party notices](NOTICE)
+[Source](https://github.com/spgsroot/Peachy) · [Source Available](LICENSE) · [Third-party notices](NOTICE)
+
+## License
+
+For original code owned by spgsroot, choose [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.txt) or [AGPL v3](LICENSES/AGPL-3.0.txt). The complete Android build links MuPDF and is distributed under AGPL v3, without additional noncommercial restrictions. Third-party components and other contributors’ work are not covered by the PolyForm option. See [license scope](LICENSE).

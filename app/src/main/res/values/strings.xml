@@ -30,7 +30,7 @@
     <string name="btn_device_connect">Подключить устройство</string>
 
     <!-- Support -->
-    <string name="support_title">Открытый код · Локальные данные</string>
+    <string name="support_title">Source Available · Локальные данные</string>
     <string name="support_sol">Sol:</string>
     <string name="support_github">GitHub · Peachy</string>
 

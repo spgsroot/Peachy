@@ -30,7 +30,7 @@
     <string name="btn_device_connect">Connect device</string>
 
     <!-- Support -->
-    <string name="support_title">Open source · Local-first</string>
+    <string name="support_title">Source Available · Local-first</string>
     <string name="support_sol">Sol:</string>
     <string name="support_github">GitHub · Peachy</string>
 

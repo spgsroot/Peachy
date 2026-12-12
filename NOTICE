@@ -1,7 +1,8 @@
 Third-party components used by the documents feature
 =====================================================
 
-Peachy itself is licensed under the GNU Affero General Public License v3.0 (see LICENSE).
+Peachy Android builds use the GNU Affero General Public License v3.0.
+See LICENSE for the separate PolyForm option on original code owned by spgsroot.
 The documents feature (PDF) links the components below; their licences are compatible with
 AGPL-3.0 distribution of the combined work as described here.
 

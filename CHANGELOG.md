@@ -3,6 +3,12 @@
 All notable changes to Peachy Android are recorded here. This file starts with the native
 interface rebrand; earlier entries are not reconstructed.
 
+## 0.9.9
+
+- Fix full-video queue advance, share a single playback timer and avoid PCM copies during analysis.
+- Serialize duplicate checks, close rejected streams and isolate WebView audio capture sessions. Enforce TLS for catalog and CDN traffic.
+- Add regression tests, an audit report and the Quota page. Document the optional PolyForm grant for original code and retain AGPL for the complete Android build.
+
 ## 0.9.8
 
 - **External downloader.** Added `CATEGORY_BROWSABLE`, download/video MIME types, and direct video URL `pathPattern`s to `ShareReceiverActivity`, and removed the bare `http`/`https` filter so browsers include Peachy in "Download with External Downloader" instead of filtering it out as a web browser.
