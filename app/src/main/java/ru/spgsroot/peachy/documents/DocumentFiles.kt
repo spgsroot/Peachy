@@ -6,6 +6,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.InterruptedIOException
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 
 /**
@@ -137,7 +139,7 @@ internal class DocumentFiles(
                 write(output)
                 output.fd.sync()
             }
-            if (!temp.renameTo(target)) throw IOException("Cannot replace ${target.name}")
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             return target
         } catch (failure: Throwable) {
             temp.delete()
