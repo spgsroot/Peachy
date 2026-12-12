@@ -52,7 +52,6 @@ import ru.spgsroot.peachy.documents.ui.DocumentsScreen
 import ru.spgsroot.peachy.ui.auth.AuthScreen
 import ru.spgsroot.peachy.ui.dialog.DuplicateVideoHost
 import ru.spgsroot.peachy.ui.gallery.GalleryScreen
-import ru.spgsroot.peachy.ui.gallery.GalleryViewModel
 import ru.spgsroot.peachy.ui.manga.GalleryDetailScreen
 import ru.spgsroot.peachy.ui.manga.MangaHubScreen
 import ru.spgsroot.peachy.ui.manga.MangaReaderScreen
@@ -443,13 +442,15 @@ private fun UnlockedApp(
             composable("boot") {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             }
-            composable("player") {
-                val playerViewModel: PlayerViewModel = hiltViewModel()
-                PlayerScreen(navController = navController, viewModel = playerViewModel)
+            composable("player") { destination ->
+                // One queue/timer owner per unlocked graph, including navigation from a share.
+                val owner = remember(destination) { navController.getBackStackEntry(navController.graph.id) }
+                PlayerScreen(navController = navController, viewModel = hiltViewModel(owner))
             }
-            composable("gallery") {
-                val galleryViewModel: GalleryViewModel = hiltViewModel()
-                GalleryScreen(navController = navController, viewModel = galleryViewModel)
+            composable("gallery") { destination ->
+                val owner = remember(destination) { navController.getBackStackEntry(navController.graph.id) }
+                val player: PlayerViewModel = hiltViewModel(owner)
+                GalleryScreen(navController = navController, onPlayVideo = player::playVideo)
             }
             composable("manga") { entry ->
                 if (nsfwEnabled == true) MangaHubScreen(

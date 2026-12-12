@@ -1,7 +1,6 @@
 package ru.spgsroot.peachy.playback.player
 
 import android.os.SystemClock
-import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -19,9 +18,7 @@ class DspAudioProcessor(
 ) : BaseAudioProcessor() {
 
     private var lastAnalysisMs = 0L
-    private var lastLogMs = 0L
-    private var tempSamples = ShortArray(2048)
-
+    private val tempSamples = ShortArray(2048)
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         // Требуем 16-битный PCM для нашего анализатора (RMS алгоритм)
@@ -37,32 +34,21 @@ class DspAudioProcessor(
         if (remaining == 0) return
 
         val outputBuffer = replaceOutputBuffer(remaining)
-        outputBuffer.put(inputBuffer.duplicate())
+        outputBuffer.put(inputBuffer)
         outputBuffer.flip()
 
         val now = SystemClock.elapsedRealtime()
         if (now - lastAnalysisMs >= 33) {
-            val analysisBuffer = inputBuffer.asReadOnlyBuffer().apply {
-                order(ByteOrder.LITTLE_ENDIAN)
-            }
-            val shortBuffer = analysisBuffer.asShortBuffer()
-
-            val sampleCount = minOf(shortBuffer.remaining(), tempSamples.size)
-            shortBuffer.get(tempSamples, 0, sampleCount)
-
-            val samples = if (sampleCount == tempSamples.size) {
-                tempSamples
-            } else {
-                tempSamples.copyOf(sampleCount)
-            }
-            val rawAmplitude = audioAnalyzer.analyze(samples)
+            // The output starts at offset zero even when Media3 supplied a slice.
+            // Reading a short view leaves its byte position unchanged for the sink.
+            val shorts = outputBuffer.order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+            val sampleCount = minOf(shorts.remaining(), tempSamples.size)
+            shorts.get(tempSamples, 0, sampleCount)
+            val rawAmplitude = audioAnalyzer.analyze(tempSamples, sampleCount = sampleCount)
             val mappedAmplitude = mapPlayerAmplitude(rawAmplitude)
-            logAmplitude(rawAmplitude, mappedAmplitude, now)
             hapticInputRouter.emit(HapticSource.PLAYER, mappedAmplitude)
             lastAnalysisMs = now
         }
-
-        inputBuffer.position(inputBuffer.position() + remaining)
     }
 
     override fun onReset() {
@@ -75,17 +61,8 @@ class DspAudioProcessor(
             .coerceIn(0f, 1f)
     }
 
-    private fun logAmplitude(rawAmplitude: Float, mappedAmplitude: Float, now: Long) {
-        if (now - lastLogMs >= LOG_INTERVAL_MS) {
-            Log.d(TAG, "Player DSP amplitude raw=$rawAmplitude mapped=$mappedAmplitude")
-            lastLogMs = now
-        }
-    }
-
     companion object {
-        private const val TAG = "DspAudioProcessor"
         private const val PLAYER_NOISE_FLOOR = 0.004f
         private const val PLAYER_GAIN = 12f
-        private const val LOG_INTERVAL_MS = 1_000L
     }
 }

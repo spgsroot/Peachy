@@ -20,7 +20,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
@@ -37,13 +36,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ru.spgsroot.peachy.MainActivity
 import ru.spgsroot.peachy.R
 import ru.spgsroot.peachy.domain.dsp.AudioAnalyzer
 import ru.spgsroot.peachy.domain.dsp.HapticInputRouter
 import ru.spgsroot.peachy.domain.dsp.HapticSource
 import javax.inject.Inject
-import java.util.concurrent.atomic.AtomicInteger
 
 @AndroidEntryPoint
 class WebViewAudioCaptureService : Service() {
@@ -58,14 +57,13 @@ class WebViewAudioCaptureService : Service() {
     @ApplicationContext
     lateinit var appContext: Context
 
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Service lifecycle, projection callbacks and completion all run on main. Only the
+    // recorder crosses threads; each worker has its own lease, even during rapid restarts.
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var captureJob: Job? = null
-    private var activeAudioRecord: AudioRecord? = null
+    private var activeLease: CaptureLease? = null
     private var activeMediaProjection: MediaProjection? = null
     private var mediaProjectionCallback: MediaProjection.Callback? = null
-    private val resourceLock = Any()
-    private val captureGeneration = AtomicInteger(0)
-    private var lastReadLogMs = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -73,27 +71,18 @@ class WebViewAudioCaptureService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_STOP -> {
-                stopCapture()
-                stopForeground(Service.STOP_FOREGROUND_REMOVE)
-                stopSelf()
+        if (intent?.action == ACTION_CAPTURE) {
+            try {
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), foregroundServiceType())
+                startCapture(intent, startId)
+            } catch (failure: SecurityException) {
+                // The user can revoke capture consent between the activity result and service start.
+                Log.w(TAG, "Audio capture permission no longer available", failure)
+                finishCapture(startId)
             }
-            ACTION_CAPTURE -> {
-                ServiceCompat.startForeground(
-                    this,
-                    NOTIFICATION_ID,
-                    buildNotification(),
-                    foregroundServiceType()
-                )
-                startCapture(intent)
-            }
-            else -> {
-                stopForeground(Service.STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            }
+        } else {
+            finishCapture(startId)
         }
-
         return START_NOT_STICKY
     }
 
@@ -105,131 +94,80 @@ class WebViewAudioCaptureService : Service() {
         super.onDestroy()
     }
 
-    private fun startCapture(intent: Intent) {
+    private fun startCapture(intent: Intent, startId: Int) {
+        stopCapture()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             Log.w(TAG, "AudioPlaybackCapture requires Android 10+")
-            stopForeground(Service.STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            finishCapture(startId)
             return
         }
 
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         val data = intent.mediaProjectionData()
-        if (resultCode == 0 || data == null) {
-            Log.w(TAG, "Missing MediaProjection result data")
-            stopForeground(Service.STOP_FOREGROUND_REMOVE)
-            stopSelf()
+        if (resultCode == 0 || data == null || !hapticInputRouter.acquire(HapticSource.WEBVIEW)) {
+            finishCapture(startId)
             return
         }
 
-        stopCapture()
-        val generation = captureGeneration.incrementAndGet()
-        if (!hapticInputRouter.acquire(HapticSource.WEBVIEW)) {
-            Log.w(TAG, "Unable to acquire WEBVIEW haptic source")
-            stopForeground(Service.STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return
-        }
-
-        val mediaProjectionManager = appContext.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        val mediaProjection = mediaProjectionManager.getMediaProjection(resultCode, data)
-        if (mediaProjection == null) {
+        val manager = appContext.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        val projection = manager.getMediaProjection(resultCode, data)
+        if (projection == null) {
             Log.w(TAG, "MediaProjectionManager returned null projection")
-            hapticInputRouter.release(HapticSource.WEBVIEW)
-            stopForeground(Service.STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            finishCapture(startId)
             return
         }
 
+        val lease = CaptureLease()
         val callback = object : MediaProjection.Callback() {
             override fun onStop() {
-                stopCapture()
-                stopForeground(Service.STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                // unregisterCallback cannot retract an onStop already queued on the looper.
+                if (activeLease === lease) finishCapture(startId)
             }
         }
-        mediaProjection.registerCallback(callback, Handler(Looper.getMainLooper()))
-        activeMediaProjection = mediaProjection
+        activeLease = lease
+        activeMediaProjection = projection
         mediaProjectionCallback = callback
-        Log.d(
-            TAG,
-            "Starting WebView AudioPlaybackCapture for media/game/unknown usages without UID filter " +
-                "(WebView renderers can run under isolated com.*.webview UIDs)"
-        )
-
+        projection.registerCallback(callback, Handler(Looper.getMainLooper()))
         captureJob = serviceScope.launch {
-            runCaptureLoop(mediaProjection, generation)
-        }.also { job ->
-            job.invokeOnCompletion { cause ->
-                if (cause !is CancellationException && generation == captureGeneration.get()) {
-                    stopForeground(Service.STOP_FOREGROUND_REMOVE)
-                    stopSelf()
-                }
+            try {
+                withContext(Dispatchers.IO) { runCaptureLoop(projection, lease) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: RuntimeException) {
+                Log.e(TAG, "Unable to record playback audio", failure)
+            } finally {
+                if (activeLease === lease) finishCapture(startId)
             }
         }
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
     @SuppressLint("MissingPermission")
-    private suspend fun runCaptureLoop(mediaProjection: MediaProjection, generation: Int) {
-        val audioRecord = runCatching { buildAudioRecord(mediaProjection) }.getOrElse {
-            Log.e(TAG, "Unable to build AudioRecord", it)
-            if (generation == captureGeneration.get()) {
-                releaseCaptureResources()
-                hapticInputRouter.release(HapticSource.WEBVIEW)
-                stopForeground(Service.STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            }
-            return
-        }
-        if (audioRecord.state != AudioRecord.STATE_INITIALIZED) {
-            Log.e(TAG, "AudioRecord is not initialized")
-            audioRecord.release()
-            if (generation == captureGeneration.get()) {
-                releaseCaptureResources()
-                hapticInputRouter.release(HapticSource.WEBVIEW)
-                stopForeground(Service.STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            }
-            return
-        }
-
-        val samples = ShortArray(bufferSizeBytes() / BYTES_PER_SAMPLE)
-
+    private suspend fun runCaptureLoop(mediaProjection: MediaProjection, lease: CaptureLease) {
+        val record = buildAudioRecord(mediaProjection)
         try {
-            audioRecord.startRecording()
-            synchronized(resourceLock) {
-                if (generation == captureGeneration.get()) {
-                    activeAudioRecord = audioRecord
-                }
-            }
-            Log.d(TAG, "AudioRecord capture loop started")
+            check(record.state == AudioRecord.STATE_INITIALIZED) { "AudioRecord is not initialized" }
+            val samples = ShortArray(bufferSizeBytes() / BYTES_PER_SAMPLE)
+            if (!currentCoroutineContext().isActive) return
+            record.startRecording()
+            check(record.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "AudioRecord did not start" }
+            if (!lease.attach { runCatching { record.stop() } }) return
             while (currentCoroutineContext().isActive) {
-                val read = audioRecord.read(samples, 0, samples.size)
-                if (read > 0) {
-                    val analysisSamples = if (read == samples.size) samples else samples.copyOf(read)
-                    val amplitude = audioAnalyzer.analyze(analysisSamples, SAMPLE_RATE)
-                    val emitted = hapticInputRouter.emit(HapticSource.WEBVIEW, amplitude)
-                    logReadProgress(read, amplitude, emitted)
-                } else if (read < 0) {
-                    Log.e(TAG, "AudioRecord read failed: $read")
+                val read = record.read(samples, 0, samples.size)
+                if (read < 0) {
+                    if (currentCoroutineContext().isActive) Log.e(TAG, "AudioRecord read failed: $read")
                     break
-                } else {
-                    logReadProgress(read, 0f, emitted = false)
+                }
+                if (read > 0) {
+                    val amplitude = audioAnalyzer.analyze(samples, sampleCount = read)
+                    lease.emitIfOpen { hapticInputRouter.emit(HapticSource.WEBVIEW, amplitude) }
                 }
             }
         } finally {
-            Log.d(TAG, "AudioRecord capture loop stopped")
-            if (generation == captureGeneration.get()) {
-                releaseCaptureResources()
-                hapticInputRouter.release(HapticSource.WEBVIEW)
-            } else {
-                runCatching { audioRecord.release() }
-            }
+            lease.close()
+            record.release()
         }
     }
-
-
 
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -257,48 +195,26 @@ class WebViewAudioCaptureService : Service() {
             .build()
     }
 
-    private fun logReadProgress(read: Int, amplitude: Float, emitted: Boolean) {
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastReadLogMs >= LOG_INTERVAL_MS) {
-            Log.d(TAG, "AudioPlaybackCapture read=$read amplitude=$amplitude emitted=$emitted")
-            lastReadLogMs = now
-        }
+    private fun finishCapture(startId: Int) {
+        stopCapture()
+        if (stopSelfResult(startId)) stopForeground(Service.STOP_FOREGROUND_REMOVE)
     }
 
     private fun stopCapture() {
-        captureGeneration.incrementAndGet()
+        val lease = activeLease
+        activeLease = null
         captureJob?.cancel()
         captureJob = null
-        releaseCaptureResources()
+        lease?.close()
+        val projection = activeMediaProjection
+        val callback = mediaProjectionCallback
+        activeMediaProjection = null
+        mediaProjectionCallback = null
+        if (projection != null && callback != null) {
+            runCatching { projection.unregisterCallback(callback) }
+        }
+        runCatching { projection?.stop() }
         hapticInputRouter.release(HapticSource.WEBVIEW)
-    }
-
-    private fun releaseCaptureResources() {
-        val resources = synchronized(resourceLock) {
-            val audioRecord = activeAudioRecord
-            val mediaProjection = activeMediaProjection
-            val callback = mediaProjectionCallback
-            activeAudioRecord = null
-            activeMediaProjection = null
-            mediaProjectionCallback = null
-            Triple(audioRecord, mediaProjection, callback)
-        }
-
-        resources.first?.let { record ->
-            runCatching {
-                if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
-                    record.stop()
-                }
-            }
-            runCatching { record.release() }
-        }
-
-        val mediaProjection = resources.second
-        val callback = resources.third
-        if (mediaProjection != null && callback != null) {
-            runCatching { mediaProjection.unregisterCallback(callback) }
-        }
-        runCatching { mediaProjection?.stop() }
     }
 
     private fun createNotificationChannel() {
@@ -362,7 +278,6 @@ class WebViewAudioCaptureService : Service() {
         private const val CHANNEL_ID = "webview_audio_capture_channel"
         private const val TAG = "WebViewCaptureService"
         private const val NOTIFICATION_ID = 2
-        private const val LOG_INTERVAL_MS = 1_000L
         private const val SAMPLE_RATE = 44_100
         private const val BYTES_PER_SAMPLE = 2
         private const val DEFAULT_BUFFER_SIZE_BYTES = 4096

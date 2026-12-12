@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.Folder
 @Composable
 fun GalleryScreen(
     navController: NavController,
+    onPlayVideo: (Video) -> Unit,
     viewModel: GalleryViewModel = hiltViewModel()
 ) {
     val allItems by viewModel.items.collectAsState()
@@ -351,8 +352,8 @@ fun GalleryScreen(
                                         if (isSelectionMode) {
                                             viewModel.toggleSelection(item.identity)
                                         } else {
-                                            viewModel.playVideo(video)
-                                            navController.popBackStack()
+                                            onPlayVideo(video)
+                                            navController.popBackStack("player", inclusive = false)
                                         }
                                     },
                                     onLongClick = { viewModel.toggleSelection(item.identity) },

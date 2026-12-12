@@ -36,7 +36,11 @@ class VideoRepository @Inject constructor(
 
     suspend fun unhashedWithSize(size: Long): List<Video> = videoDao.unhashedWithSize(size).map { it.toDomain() }
 
-    suspend fun setContentHash(id: Long, hash: String) = videoDao.setContentHash(id, hash)
+    internal suspend fun setContentHash(video: Video, hash: String): Boolean =
+        videoDao.setContentHash(video.id, video.filePath, hash) == 1
+
+    internal suspend fun insertUnlessDuplicate(video: Video): Video? =
+        videoDao.insertUnlessDuplicate(video.toEntity())?.toDomain()
 
     private fun VideoEntity.toDomain() = Video(
         id = id,

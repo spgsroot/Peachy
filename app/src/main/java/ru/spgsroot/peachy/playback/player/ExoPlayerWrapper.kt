@@ -30,12 +30,18 @@ class ExoPlayerWrapper @Inject constructor(
 
     private var currentVideoId: Long? = null
 
-    private val dspAudioProcessor = DspAudioProcessor(audioAnalyzer, hapticInputRouter)
     private val memory = PlaybackMemory()
 
-    private val player: ExoPlayer by lazy {
-        ExoPlayer.Builder(context)
-            .setRenderersFactory(DspRenderersFactory(context, dspAudioProcessor))
+    // Media3 calls are confined to the main looper. A service can end while this singleton
+    // outlives it: a released player (and its audio processor) must never be reused.
+    private var activePlayer: ExoPlayer? = null
+    private val player: ExoPlayer
+        get() = activePlayer ?: createPlayer().also { activePlayer = it }
+
+    private fun createPlayer(): ExoPlayer {
+        val processor = DspAudioProcessor(audioAnalyzer, hapticInputRouter)
+        return ExoPlayer.Builder(context)
+            .setRenderersFactory(DspRenderersFactory(context, processor))
             .build()
             .apply {
                 setAudioAttributes(
@@ -103,7 +109,18 @@ class ExoPlayerWrapper @Inject constructor(
     }
 
     fun release() {
-        player.release()
+        val releasing = activePlayer ?: return
+        currentVideoId?.let { id ->
+            if (releasing.playbackState != Player.STATE_ENDED) {
+                memory.remember(id, releasing.currentPosition, releasing.duration, releasing.playWhenReady)
+            }
+        }
+        currentVideoId = null
+        activePlayer = null
+        releasing.removeListener(this)
+        releasing.release()
+        hapticInputRouter.release(HapticSource.PLAYER)
+        _state.value = PlayerState.Idle
     }
 
     fun getPlayer(): Player = player
@@ -126,11 +143,13 @@ class ExoPlayerWrapper @Inject constructor(
             PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> "File not found"
             else -> "Playback error: ${error.message}"
         }
+        hapticInputRouter.release(HapticSource.PLAYER)
         _state.value = PlayerState.Error(errorMessage)
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState == Player.STATE_ENDED) {
+            hapticInputRouter.release(HapticSource.PLAYER)
             _state.value = PlayerState.Idle
         }
     }

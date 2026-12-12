@@ -28,20 +28,19 @@ class InternalStorageManager @Inject constructor(
         totalBytes: Long = -1L,
         maxBytes: Long = DEFAULT_MAX_VIDEO_BYTES
     ): File {
-        require(maxBytes > 0) { "maxBytes must be positive" }
-        if (totalBytes > maxBytes) {
-            throw IllegalArgumentException("File is too large: $totalBytes bytes")
-        }
-        val available = getAvailableSpace()
-        if (totalBytes > 0 && (available < MIN_FREE_BYTES || totalBytes > available - MIN_FREE_BYTES)) {
-            throw IllegalStateException("Not enough free space to save file")
-        }
-
-        val file = File(videosDir, File(fileName).name)
-        val part = File.createTempFile(".${file.name}.", ".part", videosDir)
+        var part: File? = null
         try {
-            inputStream.use { input ->
-                part.outputStream().use { output ->
+            val file = inputStream.use { input ->
+                require(maxBytes > 0) { "maxBytes must be positive" }
+                require(totalBytes <= maxBytes) { "File is too large: $totalBytes bytes" }
+                val available = getAvailableSpace()
+                val budget = available - MIN_FREE_BYTES
+                check(budget >= 0 && totalBytes <= budget) { "Not enough free space to save file" }
+
+                val target = File(videosDir, File(fileName).name)
+                val temp = File.createTempFile(".${target.name}.", ".part", videosDir)
+                part = temp
+                temp.outputStream().use { output ->
                     val buffer = ByteArray(COPY_BUFFER_SIZE)
                     var bytesCopied = 0L
                     var read: Int
@@ -55,6 +54,8 @@ class InternalStorageManager @Inject constructor(
                             throw IllegalArgumentException("File is too large: $bytesCopied bytes")
                         }
 
+                        // Unknown-length streams must respect the same free-space reserve.
+                        check(bytesCopied <= budget) { "Not enough free space to save file" }
                         output.write(buffer, 0, read)
 
                         if (onProgress != null && totalBytes > 0) {
@@ -72,24 +73,35 @@ class InternalStorageManager @Inject constructor(
                     }
                     if (onProgress != null && totalBytes > 0) onProgress(100)
                 }
+                target
             }
-            Files.move(part.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-            return file
+            // Picker and downloader names can share a millisecond. Only serialize publication,
+            // not the copy, and never replace bytes that may already belong to another row.
+            return synchronized(publishLock) {
+                val destination = if (file.exists()) {
+                    File(file.parentFile, "${java.util.UUID.randomUUID()}.${file.extension}")
+                } else file
+                Files.move(checkNotNull(part).toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                destination
+            }
         } catch (failure: Throwable) {
-            // Never remove an existing destination when a replacement could not be completed.
-            part.delete()
+            part?.delete()
             throw failure
         }
     }
 
     /** Returns a complete, uniquely named cover; the caller publishes it by updating the video row. */
     fun saveThumbnail(inputStream: InputStream, videoId: Long): String {
-        val file = File.createTempFile("${videoId}_", ".jpg", thumbnailsDir)
+        var file: File? = null
         try {
-            inputStream.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
-            return file.absolutePath
+            return inputStream.use { input ->
+                val target = File.createTempFile("${videoId}_", ".jpg", thumbnailsDir)
+                file = target
+                target.outputStream().use { output -> input.copyTo(output) }
+                target.absolutePath
+            }
         } catch (failure: Throwable) {
-            file.delete()
+            file?.delete()
             throw failure
         }
     }
@@ -153,6 +165,7 @@ class InternalStorageManager @Inject constructor(
     }
 
     companion object {
+        private val publishLock = Any()
         const val DEFAULT_MAX_VIDEO_BYTES = 2L * 1024L * 1024L * 1024L
         private const val MIN_FREE_BYTES = 50L * 1024L * 1024L
         private const val COPY_BUFFER_SIZE = 8192

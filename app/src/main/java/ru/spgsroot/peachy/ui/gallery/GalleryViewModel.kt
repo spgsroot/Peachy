@@ -29,7 +29,6 @@ import ru.spgsroot.peachy.data.storage.ExportResult
 import ru.spgsroot.peachy.data.storage.VideoExporter
 import ru.spgsroot.peachy.data.notes.NoteKind
 import ru.spgsroot.peachy.data.notes.NoteRepository
-import ru.spgsroot.peachy.playback.player.ExoPlayerWrapper
 import ru.spgsroot.peachy.compress.CompressionManager
 import ru.spgsroot.peachy.compress.CompressionSettings
 import ru.spgsroot.peachy.compress.CompressionState
@@ -50,7 +49,6 @@ class GalleryViewModel @Inject constructor(
     private val videoRepository: VideoRepository,
     private val internalStorageManager: InternalStorageManager,
     private val playlistManager: PlaylistManager,
-    private val exoPlayerWrapper: ExoPlayerWrapper,
     private val videoExporter: VideoExporter,
     private val notes: NoteRepository,
     private val compressionManager: CompressionManager,
@@ -288,10 +286,5 @@ class GalleryViewModel @Inject constructor(
 
     fun getVideoById(id: Long): Video? {
         return _videos.value.find { it.id == id }
-    }
-
-    fun playVideo(video: Video) {
-        playlistManager.selectVideo(video)
-        exoPlayerWrapper.play(video)
     }
 }

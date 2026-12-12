@@ -35,8 +35,17 @@ interface VideoDao {
     @Query("SELECT * FROM videos WHERE fileSize = :size AND contentHash IS NULL")
     suspend fun unhashedWithSize(size: Long): List<VideoEntity>
 
-    @Query("UPDATE videos SET contentHash = :hash WHERE id = :id")
-    suspend fun setContentHash(id: Long, hash: String)
+    // A concurrent compression may have replaced the file since hashing began.
+    @Query("UPDATE videos SET contentHash = :hash WHERE id = :id AND filePath = :expectedPath AND contentHash IS NULL")
+    suspend fun setContentHash(id: Long, expectedPath: String, hash: String): Int
+
+    /** Atomically claims the hash. An explicitly accepted duplicate uses insert instead. */
+    @Transaction
+    suspend fun insertUnlessDuplicate(video: VideoEntity): VideoEntity? {
+        val existing = findByHash(requireNotNull(video.contentHash))
+        if (existing == null) insert(video)
+        return existing
+    }
 
     @Delete
     suspend fun delete(video: VideoEntity)

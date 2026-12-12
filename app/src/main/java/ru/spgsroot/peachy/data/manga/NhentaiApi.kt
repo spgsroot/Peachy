@@ -22,6 +22,7 @@ class NhentaiException(message: String) : Exception(message)
 @Singleton
 class NhentaiApi @Inject constructor() {
     private val client = OkHttpClient.Builder()
+        .catalogTransport()
         .callTimeout(15, TimeUnit.SECONDS)
         .build()
 

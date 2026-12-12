@@ -3,15 +3,22 @@ package ru.spgsroot.peachy.data.storage
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.FilterInputStream
+import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import ru.spgsroot.peachy.R
 import ru.spgsroot.peachy.data.downloader.ExternalDownloader
@@ -68,6 +75,54 @@ class VideoImporter @Inject constructor(
             )
     }
 
+    suspend fun importUri(uri: Uri, fromPicker: Boolean = false): Result<Unit> {
+        var saved: File? = null
+        var persisted = false
+        return try {
+            withContext(Dispatchers.IO) {
+                val jobContext = currentCoroutineContext()
+                var title: String? = null
+                val declaredSize = if (fromPicker) -1L else context.contentResolver.query(
+                    uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null
+                )?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use -1L
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex >= 0 && !cursor.isNull(nameIndex)) {
+                        title = cursor.getString(nameIndex).substringBeforeLast('.').trim()
+                    }
+                    val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else -1L
+                } ?: -1L
+                val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open video")
+                val source = object : FilterInputStream(input) {
+                    override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+                        jobContext.ensureActive()
+                        return super.read(bytes, offset, length)
+                    }
+                }
+                val name = if (fromPicker) "${System.currentTimeMillis()}.mp4" else "${UUID.randomUUID()}.mp4"
+                val file = storageManager.save(source, name, totalBytes = declaredSize)
+                saved = file
+                jobContext.ensureActive()
+                withContext(NonCancellable) {
+                    persist(file, title = title).also { persisted = it.isSuccess }
+                }
+            }.also { if (it.isFailure) saved?.let { file -> storageManager.deleteFile(file.absolutePath) } }
+        } catch (cancelled: CancellationException) {
+            if (persisted) {
+                // Persistence is committed. Finish consuming this item without suspending, rather
+                // than deleting a file still referenced by its row or re-importing it after unlock.
+                Result.success(Unit)
+            } else {
+                saved?.let { storageManager.deleteFile(it.absolutePath) }
+                throw cancelled
+            }
+        } catch (failure: Exception) {
+            saved?.let { storageManager.deleteFile(it.absolutePath) }
+            Result.failure(failure)
+        }
+    }
+
     /**
      * Adds the already saved [savedFile] to the library, deleting it when it cannot be read. A
      * duplicate is moved out of the way instead and reported as a [DuplicateVideoException].
@@ -96,10 +151,21 @@ class VideoImporter @Inject constructor(
                 isCorrupted = false,
                 contentHash = hash
             )
-            videoRepository.insert(video)
-            Unit
+            ensureActive()
+            // Once Room starts committing, cancellation must not delete the file under a live row.
+            withContext(NonCancellable) {
+                if (allowDuplicate) {
+                    videoRepository.insert(video)
+                } else {
+                    videoRepository.insertUnlessDuplicate(video)?.let { existing ->
+                        throw holdBack(savedFile, title, existing)
+                    }
+                }
+                Unit
+            }
         }.onFailure {
             if (it !is DuplicateVideoException) savedFile.delete()
+            if (it is CancellationException) throw it
         }
     }
 
@@ -126,8 +192,7 @@ class VideoImporter @Inject constructor(
             val stored = File(candidate.filePath)
             if (!stored.isFile) continue
             val storedHash = FileHash.sha256(stored)
-            videoRepository.setContentHash(candidate.id, storedHash)
-            if (storedHash == hash) return candidate
+            if (videoRepository.setContentHash(candidate, storedHash) && storedHash == hash) return candidate
         }
         return null
     }

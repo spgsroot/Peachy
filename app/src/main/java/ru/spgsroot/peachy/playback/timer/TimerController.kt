@@ -20,20 +20,14 @@ class TimerController @OptIn(UnstableApi::class)
     private val exoPlayerWrapper: ExoPlayerWrapper
 ) {
     private var timerJob: Job? = null
-    private var timerMs: Long = 0
-    private var isFullVideoMode: Boolean = false
     private var fullVideoListener: Player.Listener? = null
 
     fun start(scope: CoroutineScope, timerMs: Long) {
         stop()
-        this.timerMs = timerMs
-        // Если значение >= 300 секунд (5 мин) или меньше 0, расцениваем как "Полное видео"
-        this.isFullVideoMode = timerMs >= 300000L || timerMs <= 0
-
-        if (isFullVideoMode) {
+        if (timerMs >= 300_000L || timerMs <= 0) {
             startFullVideoMode()
         } else {
-            startFixedTimerMode(scope)
+            startFixedTimerMode(scope, timerMs)
         }
     }
 
@@ -48,7 +42,7 @@ class TimerController @OptIn(UnstableApi::class)
         }
     }
 
-    private fun startFixedTimerMode(scope: CoroutineScope) {
+    private fun startFixedTimerMode(scope: CoroutineScope, timerMs: Long) {
         timerJob = scope.launch {
             while (isActive) {
                 delay(timerMs)
@@ -62,11 +56,10 @@ class TimerController @OptIn(UnstableApi::class)
         val player = exoPlayerWrapper.getPlayer()
 
         val listener = object : Player.Listener {
-            override fun onMediaItemTransition(
-                mediaItem: androidx.media3.common.MediaItem?,
-                reason: Int
-            ) {
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+            // The queue is ours, not Media3's: setMediaItem loads only one video, so
+            // reaching its end never generates an automatic media-item transition.
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED && player.playWhenReady) {
                     playNext()
                 }
             }

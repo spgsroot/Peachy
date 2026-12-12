@@ -1,14 +1,8 @@
 package ru.spgsroot.peachy.translate
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Typeface
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -35,29 +29,27 @@ class OrtBubbleDetectorDeviceTest {
     }
 
     @Test fun detectsRegionsOnAPage() = runBlocking<Unit> {
-        val name = InstrumentationRegistry.getArguments().getString("page") ?: "1.webp"
-        val page = File(context.getExternalFilesDir("eval"), "pages/$name")
-        assertTrue("Push fixture $page", page.isFile)
+        val page = detectorPage(context)
         val detector = detector()
         try {
             val trace = PageTrace()
-            val regions = withContext(PageTraceElement(trace)) { detector.detect(page.readBytes()) }
+            val regions = withContext(PageTraceElement(trace)) { detector.detect(page) }
             assertNotNull(regions)
             assertTrue(regions!!.isNotEmpty())
             regions.forEach(::assertOnPage)
-            Log.i("DetectorDeviceTest", "$name stages=${trace.stageMs} regions=${regions.size}")
+            Log.i("DetectorDeviceTest", "stages=${trace.stageMs} regions=${regions.size}")
         } finally { detector.release() }
     }
 
     @Test fun blankPageGivesEmptyNotNull() = runBlocking {
         val detector = detector()
-        try { assertEquals(emptyList<Region>(), detector.detect(image())) } finally { detector.release() }
+        try { assertEquals(emptyList<Region>(), detector.detect(syntheticPage())) } finally { detector.release() }
     }
 
     @Test fun detectAfterReleaseWorksAgain() = runBlocking {
         val detector = detector()
         try {
-            val bytes = image()
+            val bytes = syntheticPage()
             assertEquals(emptyList<Region>(), detector.detect(bytes))
             detector.release()
             assertEquals(emptyList<Region>(), detector.detect(bytes))
@@ -66,7 +58,7 @@ class OrtBubbleDetectorDeviceTest {
 
     @Test fun cancelledDetectionLeavesTheLockFree() = runBlocking {
         val detector = detector()
-        val bytes = image(height = 6000, text = true)
+        val bytes = syntheticPage(height = 6000, text = true)
         val enteredInference = CountDownLatch(1)
         val proceed = CountDownLatch(1)
         val ticks = AtomicInteger()
@@ -91,7 +83,7 @@ class OrtBubbleDetectorDeviceTest {
             assertTrue(trace.stageMs.containsKey("detect.infer"))
             // No second tile is prepared after cancellation of the first inference.
             assertEquals(1, decodedTiles.get())
-            assertEquals(emptyList<Region>(), withTimeout(10_000) { detector.detect(image()) })
+            assertEquals(emptyList<Region>(), withTimeout(10_000) { detector.detect(syntheticPage()) })
         } finally { proceed.countDown(); first.join(); detector.release() }
     }
 
@@ -107,7 +99,7 @@ class OrtBubbleDetectorDeviceTest {
             }
             System.nanoTime()
         })
-        val running = async(Dispatchers.Default + PageTraceElement(trace)) { detector.detect(image()) }
+        val running = async(Dispatchers.Default + PageTraceElement(trace)) { detector.detect(syntheticPage()) }
         try {
             assertTrue(withContext(Dispatchers.IO) { entered.await(10, TimeUnit.SECONDS) })
             detector.release()
@@ -118,7 +110,7 @@ class OrtBubbleDetectorDeviceTest {
 
     @Test fun twoConcurrentDetectionsBothComplete() = runBlocking {
         val detector = detector()
-        val bytes = image(text = true)
+        val bytes = syntheticPage(text = true)
         try {
             val first = async(Dispatchers.Default) { detector.detect(bytes) }
             val second = async(Dispatchers.Default) { detector.detect(bytes) }
@@ -135,14 +127,14 @@ class OrtBubbleDetectorDeviceTest {
         val detector = detector()
         try {
             assertNull(detector.detect(byteArrayOf(1, 2, 3)))
-            assertEquals(emptyList<Region>(), detector.detect(image()))
+            assertEquals(emptyList<Region>(), detector.detect(syntheticPage()))
         } finally { detector.release() }
     }
 
     @Test fun stripIsTiledAndRegionsStayOnThePage() = runBlocking {
         val detector = detector()
         try {
-            val regions = detector.detect(image(height = 6000, text = true))
+            val regions = detector.detect(syntheticPage(height = 6000, text = true))
             assertNotNull(regions)
             val boxes = regions!!.map { it.box }
             regions.forEach(::assertOnPage)
@@ -156,22 +148,5 @@ class OrtBubbleDetectorDeviceTest {
     private fun assertOnPage(region: Region) {
         val b = region.box
         assertTrue(b.left >= 0 && b.top >= 0 && b.right <= 1 && b.bottom <= 1 && b.left < b.right && b.top < b.bottom)
-    }
-
-    private fun image(height: Int = 1200, text: Boolean = false): ByteArray {
-        val bitmap = Bitmap.createBitmap(800, height, Bitmap.Config.ARGB_8888)
-        try {
-            bitmap.eraseColor(Color.WHITE)
-            if (text) {
-                val canvas = Canvas(bitmap)
-                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 100f; typeface = Typeface.create("sans-serif", Typeface.BOLD) }
-                val ys = if (height > 1200) listOf(300, 1500, 2900, 4300, 5700) else listOf(400)
-                for (y in ys) {
-                    canvas.drawText("HELLO", 100f, y.toFloat(), paint)
-                    canvas.drawText("WORLD", 100f, y + 110f, paint)
-                }
-            }
-            return ByteArrayOutputStream().also { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }.toByteArray()
-        } finally { bitmap.recycle() }
     }
 }

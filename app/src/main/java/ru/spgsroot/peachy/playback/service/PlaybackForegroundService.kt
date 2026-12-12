@@ -27,6 +27,7 @@ import ru.spgsroot.peachy.domain.model.PlaybackState
 import ru.spgsroot.peachy.playback.player.ExoPlayerWrapper
 import ru.spgsroot.peachy.playback.player.PlayerState
 import ru.spgsroot.peachy.playback.queue.PlaylistManager
+import ru.spgsroot.peachy.playback.timer.TimerController
 import javax.inject.Inject
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -35,6 +36,7 @@ class PlaybackForegroundService : Service() {
 
     @Inject lateinit var exoPlayerWrapper: ExoPlayerWrapper
     @Inject lateinit var playlistManager: PlaylistManager
+    @Inject lateinit var timerController: TimerController
     @Inject lateinit var playbackStateRepository: PlaybackStateRepository
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -75,8 +77,9 @@ class PlaybackForegroundService : Service() {
 
     override fun onDestroy() {
         savePlaybackStateAsync()
-        exoPlayerWrapper.release()
+        timerController.stop()
         serviceScope.cancel()
+        exoPlayerWrapper.release()
         super.onDestroy()
     }
 

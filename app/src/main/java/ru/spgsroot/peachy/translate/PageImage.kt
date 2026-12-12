@@ -14,6 +14,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import ru.spgsroot.peachy.data.manga.catalogTransport
 import okhttp3.Request
 import ru.spgsroot.peachy.data.manga.MangaLibraryRepository
 import ru.spgsroot.peachy.manga.NhentaiCdn
@@ -82,6 +83,7 @@ class PageBytes @Inject constructor(
     @ApplicationContext private val context: Context
 ) : PageSource {
     private val http = http.newBuilder()
+        .catalogTransport()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
