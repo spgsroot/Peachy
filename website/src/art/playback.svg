@@ -1,0 +1,64 @@
+<svg class="tour-drawing" xmlns="http://www.w3.org/2000/svg" width="600" height="470" viewBox="0 0 600 470" fill="none" font-family="Arial,sans-serif">
+<defs>
+<linearGradient id="metal" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0.00" stop-color="#777581"/><stop offset="0.33" stop-color="#34313c"/><stop offset="0.67" stop-color="#191921"/><stop offset="1.00" stop-color="#0d0e13"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0.00" stop-color="#e3ced1"/><stop offset="0.33" stop-color="#696473"/><stop offset="0.67" stop-color="#35333d"/><stop offset="1.00" stop-color="#8c727f"/></linearGradient>
+<linearGradient id="rose" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0.00" stop-color="#fff2e5"/><stop offset="0.33" stop-color="#efb2c4"/><stop offset="0.67" stop-color="#c87492"/><stop offset="1.00" stop-color="#824761"/></linearGradient>
+<filter id="shade" x="-45%" y="-55%" width="190%" height="220%"><feDropShadow dx="0" dy="18" stdDeviation="17" flood-color="#030309" flood-opacity=".64"/></filter>
+<linearGradient id="dark" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0.00" stop-color="#433d48"/><stop offset="0.50" stop-color="#23212b"/><stop offset="1.00" stop-color="#16151e"/></linearGradient>
+</defs>
+<style>
+@media (prefers-reduced-motion: no-preference) {
+  .tour-drawing .wave { transform-origin: center; transform-box: fill-box; animation: tour-sound .74s ease-in-out 5; }
+  @keyframes tour-sound { 50% { transform: scaleY(.3); } }
+  .tour-drawing .track { stroke-dasharray:234; animation: tour-fill 3s ease-in-out both; }
+  .tour-drawing .knob { animation: tour-slide 3s ease-in-out both; }
+  @keyframes tour-fill { from { stroke-dashoffset:190; } }
+  @keyframes tour-slide { from { transform:translateX(-190px); } }
+}
+</style>
+<g filter="url(#shade)"><rect x="65" y="69" width="470" height="327" rx="38" fill="url(#metal)" stroke="url(#rim)" stroke-width="2"/><rect x="86" y="89" width="428" height="218" rx="23" fill="url(#dark)" stroke="url(#rim)" stroke-width="2"/>
+<rect class="wave" style="animation-delay:-0.000s" x="119" y="197.0" width="5" height="8" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.116s" x="129" y="191.0" width="5" height="20" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.232s" x="139" y="171.0" width="5" height="60" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.348s" x="149" y="182.5" width="5" height="37" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.464s" x="159" y="179.0" width="5" height="44" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.580s" x="169" y="167.0" width="5" height="68" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.696s" x="179" y="189.0" width="5" height="24" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.000s" x="189" y="192.5" width="5" height="17" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.116s" x="199" y="178.5" width="5" height="45" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.232s" x="209" y="161.5" width="5" height="79" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.348s" x="219" y="143.5" width="5" height="115" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.464s" x="229" y="155.5" width="5" height="91" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.580s" x="239" y="177.5" width="5" height="47" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.696s" x="249" y="189.0" width="5" height="24" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.000s" x="259" y="169.5" width="5" height="63" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.116s" x="269" y="147.5" width="5" height="107" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.232s" x="279" y="118.0" width="5" height="166" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.348s" x="289" y="128.5" width="5" height="145" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.464s" x="299" y="167.5" width="5" height="67" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.580s" x="309" y="177.0" width="5" height="48" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.696s" x="319" y="156.0" width="5" height="90" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.000s" x="329" y="143.0" width="5" height="116" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.116s" x="339" y="165.0" width="5" height="72" rx="2.5" fill="#ffc1cd"/>
+<rect class="wave" style="animation-delay:-0.232s" x="349" y="177.0" width="5" height="48" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.348s" x="359" y="166.5" width="5" height="69" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.464s" x="369" y="184.0" width="5" height="34" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.580s" x="379" y="181.0" width="5" height="40" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.696s" x="389" y="167.5" width="5" height="67" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.000s" x="399" y="150.5" width="5" height="101" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.116s" x="409" y="169.0" width="5" height="64" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.232s" x="419" y="187.0" width="5" height="28" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.348s" x="429" y="194.0" width="5" height="14" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.464s" x="439" y="184.0" width="5" height="34" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.580s" x="449" y="189.5" width="5" height="23" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.696s" x="459" y="177.0" width="5" height="48" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.000s" x="469" y="190.0" width="5" height="22" rx="2.5" fill="#85687f"/>
+<rect class="wave" style="animation-delay:-0.116s" x="479" y="196.0" width="5" height="10" rx="2.5" fill="#85687f"/>
+<path d="M108 288H492" stroke="#5d515d" stroke-width="4" stroke-linecap="round"/>
+<path class="track" d="M108 288H342" stroke="#ffc9d3" stroke-width="5" stroke-linecap="round"/>
+<circle class="knob" cx="342" cy="288" r="8" fill="#ffddde"/>
+<circle cx="300" cy="350" r="31" fill="url(#rose)"/>
+<path d="M294 342V358M306 342V358" stroke="#301831" stroke-linecap="round" stroke-width="6"/>
+<path fill="#e2dce4" d="M239 340L222 350L239 360ZM219 340H223V360H219ZM361 340L378 350L361 360ZM377 340H381V360H377Z"/>
+</g>
+</svg>

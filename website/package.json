@@ -1,8 +1,9 @@
 {
   "name": "peachy-web",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "version": "1.0.0",
-  "description": "Peachy — private media workspace landing page",
+  "description": "Peachy and Quota — Source Available Android apps",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

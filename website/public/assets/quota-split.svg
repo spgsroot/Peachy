@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="metal" x2=".8" y2=".65">
+      <stop stop-color="#a59da3"/><stop offset=".12" stop-color="#58565c"/>
+      <stop offset=".4" stop-color="#333238"/><stop offset=".85" stop-color="#141416"/>
+      <stop offset="1" stop-color="#27272a"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".5" y2="1">
+      <stop stop-color="#d6afbc"/><stop offset=".35" stop-color="#64646b"/><stop offset="1" stop-color="#27272a"/>
+    </linearGradient>
+    <linearGradient id="rose" x2=".75" y2="1">
+      <stop stop-color="#ffdae6"/><stop offset=".5" stop-color="#e7a7be"/><stop offset="1" stop-color="#9d546e"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(12 64 64)">
+    <rect x="29" y="13" width="77" height="99" rx="15" fill="url(#metal)" stroke="url(#edge)"/>
+    <rect x="24" y="15" width="77" height="99" rx="15" fill="url(#rose)"/>
+    <path d="M19 30Q19 17 33 17H82Q96 17 96 30V105Q96 119 83 114L72 108L58 116L44 108L33 114Q19 119 19 105Z" fill="url(#metal)" stroke="url(#edge)"/>
+    <path d="M36 42H78M36 60H66" stroke="#9f9ca4" stroke-width="6" stroke-linecap="round"/>
+    <rect x="33" y="78" width="47" height="9" rx="4.5" fill="url(#rose)"/>
+  </g>
+</svg>

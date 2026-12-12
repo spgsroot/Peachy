@@ -1,0 +1,26 @@
+<svg class="tour-drawing" xmlns="http://www.w3.org/2000/svg" width="600" height="470" viewBox="0 0 600 470" fill="none" font-family="Arial,sans-serif">
+<defs>
+<linearGradient id="metal" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0.00" stop-color="#777581"/><stop offset="0.33" stop-color="#34313c"/><stop offset="0.67" stop-color="#191921"/><stop offset="1.00" stop-color="#0d0e13"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0.00" stop-color="#e3ced1"/><stop offset="0.33" stop-color="#696473"/><stop offset="0.67" stop-color="#35333d"/><stop offset="1.00" stop-color="#8c727f"/></linearGradient>
+<linearGradient id="rose" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0.00" stop-color="#fff2e5"/><stop offset="0.33" stop-color="#efb2c4"/><stop offset="0.67" stop-color="#c87492"/><stop offset="1.00" stop-color="#824761"/></linearGradient>
+<filter id="shade" x="-45%" y="-55%" width="190%" height="220%"><feDropShadow dx="0" dy="18" stdDeviation="17" flood-color="#030309" flood-opacity=".64"/></filter>
+<linearGradient id="silver" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0.00" stop-color="#d9d2ec"/><stop offset="0.50" stop-color="#a397b8"/><stop offset="1.00" stop-color="#51485d"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0.00" stop-color="#ffedd0"/><stop offset="0.50" stop-color="#efa995"/><stop offset="1.00" stop-color="#ad5d66"/></linearGradient>
+<linearGradient id="dark" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0.00" stop-color="#433d48"/><stop offset="0.50" stop-color="#23212b"/><stop offset="1.00" stop-color="#16151e"/></linearGradient>
+</defs>
+<style>
+@media (prefers-reduced-motion: no-preference) {
+  .tour-drawing .ring { transform-origin:300px 231px; animation: tour-rotate 1.75s cubic-bezier(.22,.94,.33,1); }
+  @keyframes tour-rotate { from { transform: rotate(-115deg) scale(.67); opacity:0; } }
+}
+</style>
+<g filter="url(#shade)">
+<circle cx="300" cy="231" r="180" fill="url(#metal)" stroke="url(#rim)" stroke-width="2"/>
+<circle cx="300" cy="231" r="99" fill="url(#dark)" stroke="#4a3946" stroke-width="2"/>
+<g class="ring">
+<circle cx="300" cy="231" r="135" stroke="url(#rose)" stroke-width="57" stroke-dasharray="269 850" stroke-dashoffset="-0" transform="rotate(-87 300 231)"/>
+<circle cx="300" cy="231" r="135" stroke="url(#gold)" stroke-width="57" stroke-dasharray="269 850" stroke-dashoffset="-284" transform="rotate(-87 300 231)"/>
+<circle cx="300" cy="231" r="135" stroke="url(#silver)" stroke-width="57" stroke-dasharray="268 850" stroke-dashoffset="-568" transform="rotate(-87 300 231)"/>
+</g>
+<text x="300" y="248" fill="#fff5ee" text-anchor="middle" font-size="50" font-weight="600" letter-spacing="-1">1 001</text></g>
+</svg>

@@ -2,7 +2,7 @@
   "period": ".",
   "meta": {
     "title": "Peachy: Gallery, player and browser for Android",
-    "description": "Peachy is a local-first Android media workspace: your gallery, player and browser in one app. Media you add is kept in the app's library on your phone. Open source, with limits stated plainly.",
+    "description": "Peachy is a local-first Android media workspace: your gallery, player and browser in one app. Media you add is kept in the app's library on your phone. Source Available.",
     "socialDescription": "A local-first Android media workspace. Your gallery, player and browser in one app, with media kept in the app's library on your phone.",
     "socialLocale": "en_US"
   },
@@ -21,7 +21,6 @@
   "hero": {
     "titleFirst": "Your content.",
     "titleSecond": "Your space",
-    "openSource": "Open Source",
     "localFirst": "Local First",
     "lead": "Browse your gallery, play media and open the web in one Android workspace. Media you add is kept in the app's library on your phone.",
     "download": "Download for Android",
@@ -51,22 +50,10 @@
   "featureDetails": {
     "title": "Watch and read at your own pace.",
     "items": [
-      {
-        "title": "Ad and tracker blocking",
-        "text": "The browser uses a native Brave engine with bundled EasyList, EasyPrivacy and adult-site filters. Manage subscriptions, custom rules and site exceptions from its menu. WebView limits mean not every request can be filtered."
-      },
-      {
-        "title": "Sync with compatible devices",
-        "text": "If you want to use a compatible device, connect it through Intiface Central (Buttplug.io). Peachy can sync the device to the sound of your video."
-      },
-      {
-        "title": "Manga reader (18+)",
-        "text": "Browse the nHentai catalog by tag and read in the app. Zoom in, bookmark a page, or pick up where you left off."
-      },
-      {
-        "title": "Documents, with clear limits",
-        "text": "View and edit PDFs and supported images on working copies. Word, Excel (including XLS/XLSX) and PowerPoint files can be imported and listed, but Office viewing and editing remain disabled, even when a debug build packages the optional engine."
-      }
+      { "title": "Ad and tracker blocking", "text": "The browser uses a native Brave engine with bundled EasyList, EasyPrivacy and adult-site filters. Manage subscriptions, custom rules and site exceptions from its menu. WebView limits mean not every request can be filtered." },
+      { "title": "Sync with compatible devices", "text": "If you want to use a compatible device, connect it through Intiface Central (Buttplug.io). Peachy can sync the device to the sound of your video." },
+      { "title": "Manga reader (18+)", "text": "Browse the nHentai catalog by tag and read in the app. Zoom in, bookmark a page, or pick up where you left off." },
+      { "title": "Documents, with clear limits", "text": "View and edit PDFs and supported images on working copies. Word, Excel (including XLS/XLSX) and PowerPoint files can be imported and listed, but Office viewing and editing remain disabled, even when a debug build packages the optional engine." }
     ]
   },
   "storage": {
@@ -86,7 +73,7 @@
     "items": [
       { "title": "Privacy by design", "text": "Privacy is architectural, not a marketing guarantee." },
       { "title": "Local-first", "text": "Local processing and storage where the application supports it." },
-      { "title": "Open source", "text": "Source availability and independent examination." },
+      { "title": "Source Available", "text": "Read the source on GitHub and check the license of the version you use." },
       { "title": "User control", "text": "Users control their own data." },
       { "title": "Simplicity", "text": "Minimize unnecessary complexity." },
       { "title": "No false promises", "text": "State limitations honestly." }
@@ -111,6 +98,121 @@
     "statement": "Your content belongs to you. Your software should respect that."
   },
   "footer": {
-    "signature": "From Russia with Love, by LLMCrew.org"
+    "signature": "From Russia with Love, by LLMCrew.org",
+    "appLicense": "Android",
+    "website": "Website"
+  },
+  "quota": {
+    "projects": "Projects",
+    "introTitle": "Quota for Android",
+    "introText": "Plan your daily budget and split one purchase across several categories.",
+    "download": "Download APK",
+    "pending": "The first public Quota APK is not available yet. You can try the calculator here.",
+    "title": "Quota: a daily budget for Android",
+    "hero": {
+      "titleFirst": "Your budget.",
+      "titleSecond": "Day by day",
+      "lead": "Set your balance and an end date. Quota shows what you can spend today and updates the amount after every purchase.",
+      "featuresTitle": "Daily budget, expenses and analytics",
+      "appLabel": "Quota Android app"
+    },
+    "calculator": {
+      "label": "Calculator",
+      "cta": "Try the calculator",
+      "title": "What’s left after a purchase?",
+      "lead": "Set your balance and the number of days. Split a receipt across categories and add more purchases to see how they affect your limit.",
+      "balance": "Starting balance",
+      "days": "Days including today",
+      "daily": "Daily limit",
+      "left": "Left today",
+      "over": "Over today’s limit",
+      "spent": "Already spent",
+      "preview": "New receipt",
+      "after": "Left today after purchase",
+      "remaining": "Balance for the full period",
+      "quick": "Add to receipt",
+      "clear": "Clear amount",
+      "add": "Add expense",
+      "undo": "Undo last expense",
+      "reset": "Reset example",
+      "invalid": "Enter a balance that covers the expenses already added.",
+      "insufficient": "This receipt exceeds the remaining balance. Reduce the amount or increase the balance.",
+      "history": "Today’s expenses"
+    },
+    "screens": [
+      {
+        "label": "Daily limit",
+        "caption": "See what you can spend today and what’s left for the rest of the month.",
+        "alt": "Quota shows 3,000 available today from a balance of 96,000 over 32 days."
+      },
+      {
+        "label": "Expense",
+        "caption": "Split one purchase across categories without charging your account twice.",
+        "alt": "A receipt for 1,001 split across food, transport and shopping."
+      },
+      {
+        "label": "Analytics",
+        "caption": "Compare spending by category, account and time period.",
+        "alt": "The report shows three shares: 334, 334 and 333."
+      }
+    ],
+    "explanation": "Choose categories to split the receipt evenly. The first ones selected get any extra units.",
+    "amount": "Receipt amount",
+    "categories": [
+      "Food",
+      "Transport",
+      "Shopping",
+      "Health"
+    ],
+    "empty": "Choose at least one category.",
+    "small": "Allow at least one whole unit per category.",
+    "features": "More in Quota",
+    "details": [
+      { "title": "Set money aside for a goal", "text": "Give a goal a target, record contributions and check how much remains. Keep a separate goal for each purchase you’re saving for." },
+      { "title": "Choose the paying account", "text": "The default account drives your daily plan. When paying from another account, pick it on the receipt so the correct balance changes." },
+      { "title": "Your data stays on your phone", "text": "No bank login or cloud account is required. Review text exports before sharing them: they can include notes and balances. Android backups depend on device settings." }
+    ],
+    "tour": {
+      "title": "From one receipt to a daily budget.",
+      "items": [
+        {
+          "id": "budget",
+          "title": "Start with a daily limit",
+          "text": "With 96,000 available and 32 days including today, the daily limit starts at 3,000. Quota sets aside upcoming subscriptions before it divides the money, so the amount reflects what is free to spend."
+        },
+        {
+          "id": "receipt",
+          "title": "Split one purchase",
+          "text": "Select Food, Transport and Shopping for a receipt of 1,001. Quota assigns 334, 334 and 333 in selection order. The account is charged once, leaving 1,999 of today’s limit."
+        },
+        {
+          "id": "report",
+          "title": "Check where it went",
+          "text": "Compare category totals for a day or week, then check the account you used. Each category gets only its share. The full balance after the purchase is 94,999."
+        }
+      ]
+    },
+    "checking": "Checking for a signed APK…",
+    "failed": "Could not check the release on GitHub. Please try again later."
+  },
+  "tour": {
+    "title": "From album to playback.",
+    "items": [
+      {
+        "id": "album",
+        "title": "Keep a trip together",
+        "text": "Add the photos and clips you want to keep on your phone. Put them in a trip album, then use search to find a particular shot without scrolling through the whole library."
+      },
+      {
+        "id": "playback",
+        "title": "Play a sequence of clips",
+        "text": "Open a video from the library and queue the next clips in order. Pause, seek back to a detail or skip to the next recording without returning to the gallery."
+      },
+      {
+        "id": "web",
+        "title": "Save a video from a site",
+        "text": "Open an HTTPS page in the browser. When Peachy detects a supported video file, you can save it for later. HLS and DASH streams cannot be downloaded this way."
+      }
+    ]
   }
 }

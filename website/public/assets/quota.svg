@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="108" height="108" viewBox="0 0 108 108" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Soft radial background for the dark app icon -->
+    <radialGradient id="bgGrad" cx="54" cy="54" r="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#15171B"/>
+      <stop offset="100%" stop-color="#0B0B0D"/>
+    </radialGradient>
+
+    <!-- Neumorphic soft shadow -->
+    <filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3.5"/>
+      <feOffset dx="2.5" dy="2.5" result="offsetBlur"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.45"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Subtle top-left highlight glow -->
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.35"/>
+      </feComponentTransfer>
+    </filter>
+
+    <!-- Brand pink with a warm highlight -->
+    <linearGradient id="pinkGrad" x1="58" y1="58" x2="84" y2="84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7A7BE"/>
+      <stop offset="100%" stop-color="#C97A9B"/>
+    </linearGradient>
+
+    <!-- Slightly lifted dark surface for the donut ring -->
+    <linearGradient id="ringGrad" x1="28" y1="28" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6F737D"/>
+      <stop offset="100%" stop-color="#383A40"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Icon background -->
+  <rect width="108" height="108" rx="26" fill="url(#bgGrad)"/>
+
+  <!-- Raised neumorphic disk behind the chart -->
+  <circle cx="54" cy="54" r="42" fill="#15171B" filter="url(#softShadow)"/>
+  <circle cx="54" cy="54" r="41" fill="none" stroke="#FFFFFF" stroke-width="1" opacity="0.08" filter="url(#softGlow)"/>
+
+  <!-- Donut ring base (full ring, dark surface tone) -->
+  <path fill-rule="evenodd" fill="url(#ringGrad)" filter="url(#softShadow)"
+        d="M54,54 m-26,0 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0
+           M54,54 m-17,0 a17,17 0 1,1 34,0 a17,17 0 1,1 -34,0"/>
+
+  <!-- Filled chart segment + integrated Q tail pointer -->
+  <path fill="url(#pinkGrad)" filter="url(#softShadow)"
+        d="M70.42,58.40 L79.11,60.73
+           A26,26 0 0,1 73.92,70.71
+           L77.34,77.34
+           L70.71,73.92
+           A26,26 0 0,1 60.73,79.11
+           L58.40,70.42
+           A17,17 0 0,0 70.42,58.40 Z"/>
+</svg>
